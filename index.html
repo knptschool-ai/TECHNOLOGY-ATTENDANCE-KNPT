@@ -6,7 +6,8 @@
 <title>TECHNOLOGY ATTENDANCE KNPT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"></noscript>
 <style>
 /* ========================= TECHNOLOGY ATTENDANCE KNPT — Styles ========================= */
 :root{
@@ -190,18 +191,94 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
   .tbl.stack td::before{content:attr(data-l);color:var(--mut);font-size:.8rem;text-align:left;flex:none}
   .tbl.stack td.act{justify-content:flex-end}.tbl.stack td.act::before{display:none}
   .chip-session{max-width:52vw}
+  .main footer.credit{padding-bottom:calc(var(--bot) + 18px)}
 }
+
+/* ---------- Boot screen (โหลดหน้าเว็บ %) + แถบโหลดเมื่อเปลี่ยนหน้า + เครดิต ---------- */
+#boot{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;color:#fff;text-align:center;transition:opacity .35s;background:radial-gradient(900px 500px at 15% 10%,rgba(138,124,240,.35),transparent 60%),radial-gradient(800px 500px at 90% 90%,rgba(49,86,224,.35),transparent 60%),#0e1433;font-family:'Sarabun',system-ui,sans-serif}
+.bwrap{width:min(360px,86vw)}
+.bwrap .logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(135deg,#3156e0,#8a7cf0);display:grid;place-items:center;font-family:'Prompt',sans-serif;font-weight:700;font-size:1.4rem;box-shadow:0 14px 30px -10px rgba(138,124,240,.9);animation:flt 2.4s ease-in-out infinite}
+@keyframes flt{50%{transform:translateY(-6px)}}
+.bwrap h1{font-family:'Prompt',sans-serif;font-size:1.15rem;letter-spacing:.04em;font-weight:600}
+.bwrap p{color:#aab2e6;font-size:.85rem;margin:2px 0 22px}
+.bbar{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.bbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#6f8cff,#a99bff);box-shadow:0 0 18px rgba(138,124,240,.8)}
+.brow{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:.85rem;color:#c9cffa;text-align:left}
+.brow b{font-family:'Prompt',sans-serif;font-size:1.05rem;color:#fff}
+.credit{font-size:.78rem;color:#8b94c9;text-align:center;padding:16px 10px}
+#boot .credit{position:absolute;bottom:8px;left:0;right:0}
+.login .credit,.main footer.credit{color:var(--mut)}
+.login .credit{padding:18px 0 0}
+#navprog{position:fixed;left:0;top:0;height:3px;width:0;z-index:9000;background:linear-gradient(90deg,#3156e0,#8a7cf0);transition:width .2s,opacity .3s;opacity:0}
+#navpct{position:fixed;top:10px;right:12px;z-index:9001;background:#1a2252;color:#fff;font-size:.78rem;padding:3px 10px;border-radius:99px;display:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.5)}
+.skel{height:14px;border-radius:8px;background:linear-gradient(90deg,#e8ebf8 25%,#f4f5fc 50%,#e8ebf8 75%);background-size:200% 100%;animation:shim 1.2s linear infinite;margin:10px 0}
+@keyframes shim{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="boot"><div class="bwrap"><div class="logo">TA</div><h1>TECHNOLOGY ATTENDANCE</h1><p>KNPT · ระบบเช็กชื่อวิชาเทคโนโลยี</p>
+  <div class="bbar"><i id="bootBar"></i></div><div class="brow"><span id="bootTxt">กำลังเริ่มระบบ...</span><b id="bootPct">0%</b></div></div>
+  <div class="credit">© 2026 - Developed by นายพิทักษ์ เนื้อทองสยาม (ครูเบนซ์)</div></div>
+<div id="navprog"></div><div id="navpct"></div>
 <div id="root"></div>
 <div id="loader" role="status" aria-live="polite"><div class="spin"></div><span id="loaderTxt">กำลังประมวลผล...</span></div>
-
-<script src="https://unpkg.com/lucide@0.263.1/dist/umd/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
+/* ตัวโหลดระบบ: โหลดไลบรารีแบบขนาน แสดงความคืบหน้าเป็น % แล้วค่อยเริ่มแอป */
+(function () {
+  var shown = 0, target = 0, ceil = 0, timer, finished = false;
+  function paint() {
+    var b = document.getElementById('bootBar'); if (!b) return;
+    b.style.width = shown + '%'; document.getElementById('bootPct').textContent = Math.floor(shown) + '%';
+  }
+  timer = setInterval(function () {
+    if (shown < target) { shown += finished ? Math.max(5, (target - shown) * 0.4) : Math.max(0.6, (target - shown) * 0.14); if (shown > target) shown = target; }
+    else if (shown < ceil) shown += 0.12;
+    paint();
+  }, 50);
+  window.TAKP = {
+    to: function (t, c, txt) {
+      target = Math.max(target, t); ceil = Math.max(ceil, c || t);
+      if (txt) { var e = document.getElementById('bootTxt'); if (e) e.textContent = txt; }
+    },
+    done: function () {
+      if (finished) return; finished = true; target = 100; ceil = 100;
+      var w = setInterval(function () {
+        if (shown >= 99.9) {
+          clearInterval(w); clearInterval(timer);
+          var e = document.getElementById('boot'); if (!e) return;
+          e.style.opacity = 0; setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 380);
+        }
+      }, 40);
+    },
+    err: function (m) {
+      var e = document.getElementById('bootTxt');
+      if (e) e.innerHTML = '<span style="color:#ffb4b9">' + m + '</span> <a href="" onclick="location.reload();return false" style="color:#fff">ลองใหม่</a>';
+    }
+  };
+  function load(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.async = true; s.onload = res;
+      s.onerror = function () { rej(new Error('โหลดไฟล์ไม่สำเร็จ: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  window.loadChart = function () {
+    return window.__cp || (window.__cp = window.Chart ? Promise.resolve() : load('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').catch(function (e) { window.__cp = null; throw e; }));
+  };
+  var got = 0;
+  TAKP.to(4, 14, 'กำลังโหลดส่วนประกอบของระบบ...');
+  Promise.all([
+    load('https://cdn.jsdelivr.net/npm/lucide@0.263.1/dist/umd/lucide.min.js').then(function () { got += 16; TAKP.to(4 + got, 8 + got); }, function () { got += 16; }),
+    load('https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js').then(function () { got += 20; TAKP.to(4 + got, 8 + got); })
+  ]).then(function () {
+    TAKP.to(42, 60, 'กำลังเริ่มระบบ...');
+    (function run() { if (typeof startApp === 'function') startApp(); else document.addEventListener('DOMContentLoaded', run); })();
+  }).catch(function (e) { TAKP.err('โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'); });
+})();
+</script>
+<script>
+function startApp() {
 'use strict';
 /* =====================================================================
    TECHNOLOGY ATTENDANCE KNPT — Frontend (ส่วนที่ 1/3: แกนกลาง เข้าสู่ระบบ โครงหน้า แดชบอร์ด คาบเรียน)
@@ -223,6 +300,13 @@ const thDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); retur
 const shortDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + TH_M[+m[2] - 1] : s; };
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const ic = n => `<i data-lucide="${n}"></i>`;
+/* ไอคอนที่ใช้ในตารางยาว ๆ เป็น SVG ฝังตรง (ไม่ต้องสแกนแปลงไอคอนซ้ำ ทำให้หน้าลื่นกว่า) */
+const SV = {
+  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  face: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>'
+};
+const svg = n => `<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SV[n]}</svg>`;
 const icons = () => { try { if (window.lucide) lucide.createIcons(); } catch (e) { /* ignore */ } };
 const glyph = (code, cls = '') => `<span class="glyph ${code && ST[code] ? ST[code].c : 's0'} ${cls}" title="${code && ST[code] ? ST[code].n : 'ยังไม่เช็ก'}">${code ? esc(code) : '–'}</span>`;
 const initials = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
@@ -231,7 +315,7 @@ const S = {
   token: null, user: null, meta: null, page: 'dashboard', nav: 0,
   session: null, draft: {}, base: {}, sel: new Set(), mFilter: 'all', mQ: '',
   students: null, studentsMeta: null, stF: { q: '', grade: '', room: '', status: '' },
-  dashDate: null, charts: {}, hist: { rows: [], total: 0 }, hf: null, sform: null
+  dashDate: null, charts: {}, hist: { rows: [], total: 0 }, hf: null, pick: null
 };
 const ACT = {}, IN = {}, CH = {};
 
@@ -248,13 +332,26 @@ const confirmBox = (title, text, okText = 'ยืนยัน', danger = false) 
 }).then(r => r.isConfirmed);
 
 /* ---------- เรียก Backend ---------- */
-let pending = 0;
+let pending = 0, loadT = null;
+/* หน้าจอรอ (overlay) จะโผล่เมื่อรอเกิน 0.25 วินาทีเท่านั้น งานเร็ว ๆ จึงไม่กะพริบ */
 function loading(on, txt) {
   pending = Math.max(0, pending + (on ? 1 : -1));
   const el = $('#loader'); if (!el) return;
-  el.classList.toggle('show', pending > 0);
   if (on && txt) $('#loaderTxt').textContent = txt;
+  if (pending > 0) {
+    if (!el.classList.contains('show') && !loadT) loadT = setTimeout(() => { loadT = null; if (pending > 0) el.classList.add('show'); }, 250);
+  } else { clearTimeout(loadT); loadT = null; el.classList.remove('show'); }
 }
+/* แถบความคืบหน้า % ตอนเปลี่ยนหน้า */
+const NAVP = {
+  t: null, p: 0,
+  show() { const b = $('#navprog'), l = $('#navpct'); if (!b) return; b.style.opacity = 1; b.style.width = this.p + '%'; l.style.display = 'block'; l.textContent = 'กำลังโหลด ' + Math.floor(this.p) + '%'; },
+  start() { clearInterval(this.t); this.p = 6; this.show(); this.t = setInterval(() => { this.p += (92 - this.p) * 0.13; this.show(); }, 110); },
+  done() {
+    clearInterval(this.t); this.p = 100; this.show();
+    setTimeout(() => { if (this.p === 100) { $('#navprog').style.opacity = 0; $('#navpct').style.display = 'none'; setTimeout(() => { if (this.p === 100) $('#navprog').style.width = '0'; }, 300); } }, 260);
+  }
+};
 /* โหมดการเชื่อมต่อ: ถ้าเปิดในตัว Apps Script ใช้ google.script.run
    ถ้าโฮสต์ภายนอก (เช่น GitHub Pages) ใช้ fetch ไปยัง URL ของ Web App (กล้องสดใช้งานได้ในโหมดนี้) */
 const inGas = () => !!(window.google && google.script && google.script.run);
@@ -350,24 +447,25 @@ function showLogin(b) {
       <button class="btn block" id="lgBtn" data-act="${setup ? 'doSetup' : 'doLogin'}">${setup ? 'สร้างบัญชีและเริ่มใช้งาน' : 'เข้าสู่ระบบ'}</button>
     </div>`}
     ${inGas() ? '' : '<button class="btn ghost sm block mt" data-act="changeApiUrl">เปลี่ยน URL ของ Web App</button>'}
+    <div class="credit">© 2026 - Developed by นายพิทักษ์ เนื้อทองสยาม (ครูเบนซ์)</div>
   </div></div>`;
   const pin = $('#lgPin'); if (pin) pin.addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
   icons();
 }
 ACT.doLogin = () => guard('login', async () => {
   const r = await api('auth.login', { username: $('#lgUser').value, pin: $('#lgPin').value }, { noAuthRedirect: true });
-  S.token = r.token; store.set('tak_token', r.token); await enter();
+  S.token = r.token; store.set('tak_token', r.token); await enter({ init: r.init });
 });
 ACT.doSetup = () => guard('login', async () => {
   const r = await api('auth.setupAdmin', { username: $('#lgUser').value, pin: $('#lgPin').value, displayName: $('#lgName').value }, { noAuthRedirect: true });
-  S.token = r.token; store.set('tak_token', r.token); await enter();
+  S.token = r.token; store.set('tak_token', r.token); await enter({ init: r.init });
   toast('สร้างบัญชีผู้ดูแลระบบสำเร็จ');
 });
 ACT.logout = async () => {
   if (!(await confirmBox('ออกจากระบบ?', '', 'ออกจากระบบ'))) return;
   stopCam();
   try { await api('auth.logout', {}, { silent: true, noAuthRedirect: true }); } catch (e) { /* ignore */ }
-  store.del('tak_token'); store.del('tak_session'); S.token = null; S.session = null; location.reload();
+  store.del('tak_token'); S.token = null; S.session = null; location.reload();
 };
 
 function showApiSetup(msg) {
@@ -387,23 +485,28 @@ ACT.saveApiUrl = () => guard('saveApiUrl', async () => {
 ACT.changeApiUrl = () => showApiSetup();
 
 async function boot() {
-  if (!inGas() && !apiUrl()) return showApiSetup();
+  TAKP.to(45, 82, 'กำลังเชื่อมต่อเซิร์ฟเวอร์...');
+  if (!inGas() && !apiUrl()) { TAKP.done(); return showApiSetup(); }
   S.token = store.get('tak_token');
   try {
-    const b = await api('auth.boot', {}, { noAuthRedirect: true });
-    if (b.authed) await enter(); else showLogin(b);
-  } catch (e) { showFatal(e); }
+    // เรียกครั้งเดียวได้ทั้งสถานะเข้าสู่ระบบ + ข้อมูลเริ่มต้น + คาบที่ใช้ค้างไว้
+    const rp = readPickStore();
+    const b = await api('auth.boot', { session: rp.subjectId ? { subjectId: rp.subjectId, grade: rp.grade, room: rp.room } : null }, { noAuthRedirect: true, silent: true });
+    TAKP.to(88, 97, 'กำลังเตรียมหน้าจอ...');
+    if (b.authed) await enter(b); else { showLogin(b); TAKP.done(); }
+  } catch (e) { TAKP.done(); showFatal(e); }
 }
-async function enter() {
-  const init = await api('app.init');
-  S.user = init.user; S.meta = init; S.students = null; S.session = null;
-  const sid = store.get('tak_session');
-  if (sid) {
-    try { S.session = await api('attendance.get', { sessionId: sid }, { silent: true }); initDraft(); }
-    catch (e) { store.del('tak_session'); }
-  }
+async function enter(b) {
+  let init, ses = null;
+  if (b && b.init) { init = b.init; ses = b.session || null; } else { init = await api('app.init'); }
+  S.user = init.user; S.meta = init; S.students = null;
+  S.pick = normPick(readPickStore());
+  S.session = (ses && pickKey(ses.session) === pickKey(S.pick)) ? ses : null;   // ถ้าไม่ตรงจะโหลดตอนเปิดหน้าเช็กชื่อ
+  initDraft();
   buildShell();
-  go(S.page || 'dashboard', true);
+  await go(S.page || 'dashboard', true);
+  TAKP.done();
+  setTimeout(() => loadStudents(false, true).catch(() => { /* โหลดล่วงหน้า ไม่ต้องแจ้ง */ }), 500);
 }
 async function refreshMeta() {
   const [c, s] = await Promise.all([api('classes.list', {}, { silent: true }), api('subjects.list', {}, { silent: true })]);
@@ -414,7 +517,6 @@ async function refreshMeta() {
 const NAV = [
   { id: 'dashboard', l: 'แดชบอร์ด', i: 'layout-dashboard' },
   { g: 'เช็กชื่อ' },
-  { id: 'session', l: 'คาบเรียน', i: 'calendar-days' },
   { id: 'scan', l: 'สแกนใบหน้า', i: 'scan-face' },
   { id: 'manual', l: 'เช็กชื่อ Manual', i: 'clipboard-check' },
   { g: 'จัดการข้อมูล' },
@@ -441,15 +543,16 @@ function buildShell() {
       <header class="top">
         <button class="btn ghost ic burger" data-act="drawer" aria-label="เมนู">${ic('menu')}</button>
         <h1 id="pageTitle" class="grow"></h1>
-        <div class="chip-session none" id="chip" data-act="go" data-p="session"></div>
+        <div class="chip-session none" id="chip" data-act="go" data-p="manual"></div>
       </header>
       <main id="view"></main>
+      <footer class="credit">© 2026 - Developed by นายพิทักษ์ เนื้อทองสยาม (ครูเบนซ์)</footer>
     </div>
     <nav class="bottom">
       <button data-act="go" data-p="dashboard" data-nav="dashboard">${ic('layout-dashboard')}<span>หน้าหลัก</span></button>
-      <button data-act="go" data-p="session" data-nav="session">${ic('calendar-days')}<span>คาบเรียน</span></button>
       <button data-act="go" data-p="scan" data-nav="scan">${ic('scan-face')}<span>สแกน</span></button>
       <button data-act="go" data-p="manual" data-nav="manual">${ic('clipboard-check')}<span>Manual</span></button>
+      <button data-act="go" data-p="students" data-nav="students">${ic('users')}<span>นักเรียน</span></button>
       <button data-act="drawer">${ic('menu')}<span>เมนู</span></button>
     </nav>
   </div>`;
@@ -457,9 +560,9 @@ function buildShell() {
 }
 function updateChip() {
   const c = $('#chip'); if (!c) return;
-  const P = S.session && S.session.session;
-  c.classList.toggle('none', !P);
-  c.innerHTML = P ? `${ic('calendar-days')}<span>${esc(P.grade)}/${esc(P.room)} · ครั้งที่ ${esc(P.period)} · ${esc(shortDate(P.date))}</span>` : `${ic('calendar-days')}<span>ยังไม่ได้เลือกคาบ</span>`;
+  const p = S.pick, sb = p && S.meta.subjects.find(x => x.subjectId === p.subjectId), ok = p && p.grade && sb;
+  c.classList.toggle('none', !ok);
+  c.innerHTML = ok ? `${ic('calendar-days')}<span>${esc(p.grade)}/${esc(p.room)} · ${esc(sb.code)} · ${esc(shortDate(p.date))}</span>` : `${ic('calendar-days')}<span>ยังไม่ได้เลือกห้อง/วิชา</span>`;
   icons();
 }
 ACT.drawer = () => document.body.classList.toggle('drawer');
@@ -471,22 +574,24 @@ async function go(page, force) {
   }
   stopCam();
   document.body.classList.remove('drawer');
+  NAVP.start();
   S.page = page;
   const my = ++S.nav, stale = () => my !== S.nav;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === page));
   $('#pageTitle').textContent = TITLES[page] || '';
   updateChip();
-  $('#view').innerHTML = '<div class="empty">กำลังโหลด...</div>';
+  $('#view').innerHTML = '<div class="card"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>';
   window.scrollTo(0, 0);
   try { await VIEWS[page](stale); }
   catch (e) {
     if (stale()) return;
     $('#view').innerHTML = `<div class="card empty">${ic('alert-triangle')}<h3>โหลดหน้านี้ไม่สำเร็จ</h3><p>${esc(e.message)}</p><button class="btn mt" data-act="go" data-p="${page}">ลองใหม่</button></div>`;
   }
+  if (!stale()) NAVP.done();
   icons();
 }
 function needSession() {
-  $('#view').innerHTML = `<div class="card empty">${ic('calendar-days')}<h3>ยังไม่ได้เลือกคาบเรียน</h3><p>เลือกวันที่ รายวิชา ชั้น/ห้อง และครั้งที่เรียนก่อน จึงจะเช็กชื่อได้</p><button class="btn mt" data-act="go" data-p="session">${ic('calendar-days')} ไปเลือกคาบเรียน</button></div>`;
+  $('#view').innerHTML = `<div class="card empty">${ic('users')}<h3>ยังไม่มีห้องเรียนหรือรายวิชาที่ใช้งาน</h3><p>เพิ่มนักเรียน (ระบบสร้างห้องให้อัตโนมัติ) และตรวจสอบรายวิชาในหน้าตั้งค่า แล้วกลับมาเลือกวันที่ วิชา และห้องเพื่อเช็กชื่อ</p><button class="btn mt" data-act="go" data-p="students">${ic('users')} ไปหน้านักเรียน</button></div>`;
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && !el.disabled && ACT[el.dataset.act]) ACT[el.dataset.act](el, e); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el, e); });
@@ -495,9 +600,16 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-ch
 /* ---------- แดชบอร์ด ---------- */
 function destroyCharts() { Object.keys(S.charts).forEach(k => { try { S.charts[k].destroy(); } catch (e) { /* ignore */ } delete S.charts[k]; }); }
 VIEWS.dashboard = async function (stale) {
-  const d = await api('dashboard.get', { date: S.dashDate || undefined });
+  loadChart().catch(() => {});                       // เริ่มโหลด Chart.js ขนานไปกับการดึงข้อมูล
+  const key = S.dashDate || 'today', c0 = S.dc && S.dc[key];
+  if (c0) paintDash(c0);                             // แสดงข้อมูลเดิมทันที แล้วอัปเดตเมื่อข้อมูลใหม่มา
+  const d = await api('dashboard.get', { date: S.dashDate || undefined }, c0 ? { silent: true } : undefined);
   if (stale()) return;
-  S.dashDate = d.date;
+  S.dashDate = d.date; S.dc = S.dc || {}; S.dc[key] = d; S.dc[d.date] = d;
+  if (!c0 || JSON.stringify(c0) !== JSON.stringify(d)) paintDash(d);
+};
+function paintDash(d) {
+  if (S.page !== 'dashboard') return;
   const c = d.counts;
   $('#view').innerHTML = `
   <section class="hero">
@@ -506,9 +618,8 @@ VIEWS.dashboard = async function (stale) {
       <h1>สวัสดี ${esc(S.user.displayName)}</h1>
       <p>${esc(S.meta.settings.schoolName)} · ${thDate(d.date)} · เช็กชื่อแล้ว ${d.marked} รายการ จาก ${d.sessionsToday} คาบ</p>
       <div class="row mt-s">
-        <button class="btn" style="background:#fff;color:var(--navy-2)" data-act="go" data-p="session">${ic('calendar-days')} เปิดคาบเรียน</button>
+        <button class="btn" style="background:#fff;color:var(--navy-2)" data-act="go" data-p="manual">${ic('clipboard-check')} เช็กชื่อ Manual</button>
         <button class="btn soft" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button>
-        <button class="btn soft" data-act="go" data-p="manual">${ic('clipboard-check')} เช็กชื่อ Manual</button>
       </div>
     </div>
     <div class="field" style="min-width:170px"><label style="color:#d8dcff">ดูข้อมูลวันที่</label><input type="date" class="inp" value="${esc(d.date)}" data-ch="dashDate"></div>
@@ -522,12 +633,14 @@ VIEWS.dashboard = async function (stale) {
     <div class="card"><h2>สัดส่วนวันที่ ${esc(shortDate(d.date))}</h2>${d.marked ? '<div class="chartbox"><canvas id="cPie"></canvas></div>' : `<div class="empty">${ic('clipboard-check')}วันนี้ยังไม่มีการเช็กชื่อ</div>`}</div>
   </section>
   <section class="card mt"><h2>ประวัติการเช็กชื่อล่าสุด</h2>
-    ${d.recent.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>รายวิชา</th><th>ชั้น/ห้อง</th><th class="num">ครั้งที่</th><th>สรุป</th><th></th></tr></thead><tbody>
-    ${d.recent.map(r => `<tr><td data-l="วันที่">${thDate(r.date)}</td><td data-l="รายวิชา">${esc(r.subjectName)}</td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td><td class="num" data-l="ครั้งที่">${esc(r.period)}</td>
-    <td data-l="สรุป"><span class="row" style="gap:6px;justify-content:flex-end">${[['1', r.counts.present], ['ป', r.counts.sick], ['ล', r.counts.leave], ['ข', r.counts.absent]].map(([k, n]) => `<span class="badge ${k === '1' ? 'ok' : k === 'ป' ? 'warn' : k === 'ล' ? 'info' : 'bad'}">${k} ${n}</span>`).join('')}</span></td>
-    <td class="act"><button class="btn soft sm" data-act="openSess" data-sid="${esc(r.sessionId)}">เปิดคาบนี้</button></td></tr>`).join('')}
-    </tbody></table></div>` : `<div class="empty">${ic('calendar-days')}ยังไม่มีคาบเรียน เริ่มจากเปิดคาบเรียนใหม่</div>`}
+    ${d.recent.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>รายวิชา</th><th>ชั้น/ห้อง</th><th>สรุป</th><th></th></tr></thead><tbody>
+    ${d.recent.map(r => `<tr><td data-l="วันที่">${thDate(r.date)}</td><td data-l="รายวิชา">${esc(r.subjectName)}</td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td><td data-l="สรุป"><span class="row" style="gap:6px;justify-content:flex-end">${[['1', r.counts.present], ['ป', r.counts.sick], ['ล', r.counts.leave], ['ข', r.counts.absent]].map(([k, n]) => `<span class="badge ${k === '1' ? 'ok' : k === 'ป' ? 'warn' : k === 'ล' ? 'info' : 'bad'}">${k} ${n}</span>`).join('')}</span></td>
+    <td class="act"><button class="btn soft sm" data-act="openSess" data-date="${esc(r.date)}" data-subj="${esc(r.subjectId)}" data-grade="${esc(r.grade)}" data-room="${esc(r.room)}" data-term="${esc(r.term)}" data-year="${esc(r.year)}">เช็ก/แก้ไข</button></td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty">${ic('calendar-days')}ยังไม่มีข้อมูลการเช็กชื่อ</div>`}
   </section>`;
+  destroyCharts();
+  loadChart().then(() => {
+  if (S.page !== 'dashboard' || !($('#cTrend') || $('#cPie'))) return;
   destroyCharts();
   Chart.defaults.font.family = "'Sarabun',sans-serif";
   if (d.trend.labels.length) S.charts.t = new Chart($('#cTrend'), {
@@ -540,89 +653,74 @@ VIEWS.dashboard = async function (stale) {
     data: { labels: ['เข้าเรียน', 'ป่วย', 'ลา', 'ขาด'], datasets: [{ data: [c.present, c.sick, c.leave, c.absent], backgroundColor: ['#0f9d68', '#e8a317', '#2f6fdc', '#d63c47'], borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
   });
-};
+  }).catch(() => { /* โหลดกราฟไม่สำเร็จ: ข้อมูลตัวเลขยังใช้ได้ */ });
+}
 CH.dashDate = el => { if (el.value) { S.dashDate = el.value; go('dashboard', true); } };
-async function openSessionById(sid) {
-  S.session = await api('attendance.get', { sessionId: sid });
-  store.set('tak_session', sid); initDraft(); updateChip();
+/* ---------- เลือก วันที่ + วิชา + ชั้น/ห้อง บนหน้าเช็กชื่อได้เลย (ไม่ต้องเปิดคาบ) ---------- */
+const pickKey = o => [o.date, o.subjectId, o.grade, o.room, o.term, o.year].join('|');
+function readPickStore() { try { return JSON.parse(store.get('tak_pick') || 'null') || {}; } catch (e) { return {}; } }
+function savePick() { store.set('tak_pick', JSON.stringify({ subjectId: S.pick.subjectId, grade: S.pick.grade, room: S.pick.room })); }
+function normPick(r) {
+  r = r || {};
+  const m = S.meta, st = m.settings, subs = m.subjects.filter(x => x.active), grades = gradeList();
+  const p = {
+    date: m.today,
+    subjectId: subs.some(x => x.subjectId === r.subjectId) ? r.subjectId : ((subs[0] || {}).subjectId || ''),
+    grade: grades.includes(r.grade) ? r.grade : (grades[0] || ''), room: '',
+    term: st.currentTerm, year: st.currentYear
+  };
+  const rooms = roomList(p.grade);
+  p.room = rooms.includes(r.room) ? r.room : (rooms[0] || '');
+  return p;
 }
-ACT.openSess = el => guard('openSess', async () => { await openSessionById(el.dataset.sid); toast('เปิดคาบเรียนแล้ว'); go('manual', true); });
-
-/* ---------- คาบเรียน ---------- */
-const roomsOf = g => S.meta.classes.filter(c => c.active && c.grade === g).map(c => c.room);
-VIEWS.session = async function (stale) {
-  const recent = await api('sessions.recent', { limit: 8 });
-  if (stale()) return;
-  const m = S.meta, st = m.settings, P = S.session && S.session.session;
-  const f = S.sform || (P ? { date: P.date, subjectId: P.subjectId, grade: P.grade, room: P.room, term: P.term, year: P.year, period: P.period } :
-    { date: m.today, subjectId: (m.subjects.find(x => x.active) || {}).subjectId || '', grade: '', room: '', term: st.currentTerm, year: st.currentYear, period: '' });
-  const grades = Array.from(new Set(m.classes.filter(c => c.active).map(c => c.grade)));
-  if (!f.grade && grades.length) f.grade = grades[0];
-  const rooms = roomsOf(f.grade); if (!rooms.includes(f.room)) f.room = rooms[0] || '';
-  S.sform = f;
-  const activeSubj = m.subjects.filter(x => x.active);
-  const opts = (arr, v) => arr.map(o => `<option value="${esc(o.v)}" ${String(o.v) === String(v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('');
-  let cur = '';
-  if (P) {
-    const sm = S.session.summary;
-    cur = `<section class="card mb" style="border-left:6px solid var(--violet)"><div class="row sp"><div><h2>คาบที่กำลังใช้งาน</h2>
-      <p>${esc(P.subjectName)} · ชั้น ${esc(P.grade)}/${esc(P.room)} · ครั้งที่ ${esc(P.period)} · ภาคเรียน ${esc(P.term)}/${esc(P.year)} · ${thDate(P.date)}</p>
-      <p class="xs mut">Session ID: ${esc(P.sessionId)}</p></div>
-      <div class="row"><span class="badge ok">เข้าเรียน ${sm.present}</span><span class="badge warn">ป่วย ${sm.sick}</span><span class="badge info">ลา ${sm.leave}</span><span class="badge bad">ขาด ${sm.absent}</span><span class="badge gray">ยังไม่เช็ก ${sm.unmarked}</span></div></div>
-      <div class="row mt"><button class="btn" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button><button class="btn soft" data-act="go" data-p="manual">${ic('clipboard-check')} เช็กชื่อ Manual</button><button class="btn ghost" data-act="reloadSess">${ic('refresh-cw')} โหลดข้อมูลล่าสุด</button></div></section>`;
-  }
-  $('#view').innerHTML = `${cur}
-  <section class="card"><h2>เลือก / เปิดคาบเรียน</h2>
-    ${grades.length && activeSubj.length ? `<div class="form-grid">
-      <div class="field"><label>วันที่</label><input class="inp" type="date" id="sDate" value="${esc(f.date)}" data-ch="sForm"></div>
-      <div class="field"><label>รายวิชา</label><select class="inp" id="sSubj" data-ch="sForm">${opts(activeSubj.map(x => ({ v: x.subjectId, l: x.code + ' — ' + x.name })), f.subjectId)}</select></div>
-      <div class="field"><label>ระดับชั้น</label><select class="inp" id="sGrade" data-ch="sGrade">${opts(grades.map(g => ({ v: g, l: g })), f.grade)}</select></div>
-      <div class="field"><label>ห้อง</label><select class="inp" id="sRoom" data-ch="sForm">${opts(rooms.map(r => ({ v: r, l: r })), f.room)}</select></div>
-      <div class="field"><label>ภาคเรียน</label><select class="inp" id="sTerm" data-ch="sForm">${opts([{ v: '1', l: 'ภาคเรียนที่ 1' }, { v: '2', l: 'ภาคเรียนที่ 2' }, { v: '3', l: 'ภาคฤดูร้อน (3)' }], f.term)}</select></div>
-      <div class="field"><label>ปีการศึกษา (พ.ศ.)</label><input class="inp" id="sYear" inputmode="numeric" maxlength="4" value="${esc(f.year)}" data-ch="sForm"></div>
-      <div class="field"><label>ครั้งที่เรียน</label><input class="inp" id="sPeriod" inputmode="numeric" maxlength="3" value="${esc(f.period)}"></div>
-    </div>
-    <div class="row mt"><button class="btn" data-act="openSession">${ic('check-circle-2')} เปิดคาบนี้และเริ่มเช็กชื่อ</button><span class="xs mut">ถ้าเปิดคาบซ้ำ (วิชา/ห้อง/วัน/ครั้งที่เดียวกัน) ระบบจะกลับไปใช้คาบเดิม ไม่สร้างข้อมูลซ้ำ</span></div>` :
-    `<div class="empty">${ic('users')}ยังไม่มีห้องเรียนหรือรายวิชาที่ใช้งาน<br>กรุณาเพิ่มนักเรียน (จะสร้างห้องให้อัตโนมัติ) และตรวจสอบรายวิชาในหน้าตั้งค่า<br><button class="btn mt" data-act="go" data-p="students">ไปหน้านักเรียน</button></div>`}
-  </section>
-  <section class="card mt"><h2>คาบล่าสุด</h2>
-    ${recent.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>รายวิชา</th><th>ชั้น/ห้อง</th><th class="num">ครั้งที่</th><th class="num">บันทึกแล้ว</th><th></th></tr></thead><tbody>
-    ${recent.map(r => `<tr><td data-l="วันที่">${thDate(r.date)}</td><td data-l="รายวิชา">${esc(r.subjectName)}</td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td><td class="num" data-l="ครั้งที่">${esc(r.period)}</td><td class="num" data-l="บันทึกแล้ว">${r.counts.marked}</td><td class="act"><button class="btn soft sm" data-act="openSess" data-sid="${esc(r.sessionId)}">เปิดคาบนี้</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${ic('calendar-days')}ยังไม่มีคาบเรียน</div>`}
-  </section>`;
-  if (grades.length && activeSubj.length) suggestPeriod();
+function pickBar() {
+  const m = S.meta, p = S.pick, subs = m.subjects.filter(x => x.active);
+  return `<section class="card mb"><div class="form-grid">
+    <div class="field"><label>วันที่เรียน</label><input class="inp" type="date" id="pkDate" value="${esc(p.date)}" data-ch="pick"></div>
+    <div class="field"><label>รายวิชา</label><select class="inp" id="pkSubj" data-ch="pick">${optHtml(subs.map(x => ({ v: x.subjectId, l: x.code + ' — ' + x.name })), p.subjectId)}</select></div>
+    <div class="field"><label>ชั้นที่สอน</label><select class="inp" id="pkGrade" data-ch="pickGrade">${optHtml(gradeList(), p.grade)}</select></div>
+    <div class="field"><label>ห้อง</label><select class="inp" id="pkRoom" data-ch="pick">${optHtml(roomList(p.grade), p.room)}</select></div></div>
+    <details class="mt-s"><summary class="xs mut" style="cursor:pointer">ภาคเรียน ${esc(p.term)}/${esc(p.year)} (แก้ไขได้)</summary><div class="form-grid mt-s">
+      <div class="field"><label>ภาคเรียน</label><select class="inp" id="pkTerm" data-ch="pick">${optHtml(['1', '2', '3'], p.term)}</select></div>
+      <div class="field"><label>ปีการศึกษา (พ.ศ.)</label><input class="inp" id="pkYear" maxlength="4" inputmode="numeric" value="${esc(p.year)}" data-ch="pick"></div></div></details></section>`;
+}
+/** โหลดรายชื่อ+สถานะของ วัน/วิชา/ห้อง ที่เลือก (ถ้ายังไม่ตรงกับที่โหลดไว้) คืน true ถ้ามีการโหลดใหม่ */
+async function ensureSession(silent) {
+  if (!S.pick || !S.pick.subjectId || !S.pick.grade || !S.pick.room) { S.session = null; return false; }
+  if (S.session && pickKey(S.session.session) === pickKey(S.pick)) return false;
+  S.session = await api('attendance.get', { session: S.pick }, { silent: !!silent });
+  initDraft(); updateChip();
+  return true;
+}
+async function applyPick(fromGrade) {
+  if (S.page === 'manual' && S.session && dirtyItems().length &&
+    !(await confirmBox('มีการแก้ไขที่ยังไม่บันทึก', 'เปลี่ยนวันที่/วิชา/ห้อง และทิ้งการแก้ไขนี้หรือไม่?', 'เปลี่ยนและทิ้งการแก้ไข', true))) return go(S.page, true);
+  const g = id => { const e = $('#' + id); return e ? e.value.trim() : ''; };
+  if (g('pkDate')) S.pick.date = g('pkDate');
+  if (g('pkSubj')) S.pick.subjectId = g('pkSubj');
+  if (fromGrade) { S.pick.grade = g('pkGrade'); S.pick.room = roomList(S.pick.grade)[0] || ''; }
+  else if (g('pkRoom')) S.pick.room = g('pkRoom');
+  if (g('pkTerm')) S.pick.term = g('pkTerm');
+  if (/^\d{4}$/.test(g('pkYear'))) S.pick.year = g('pkYear');
+  savePick(); updateChip();
+  go(S.page, true);
+}
+CH.pick = () => applyPick(false);
+CH.pickGrade = () => applyPick(true);
+ACT.openSess = el => {
+  const d = el.dataset;
+  S.pick = Object.assign({}, S.pick, { date: d.date, subjectId: d.subj, grade: d.grade, room: d.room, term: d.term, year: d.year });
+  savePick(); go('manual');
 };
-function readSForm() {
-  return { date: $('#sDate').value, subjectId: $('#sSubj').value, grade: $('#sGrade').value, room: $('#sRoom').value, term: $('#sTerm').value, year: $('#sYear').value.trim(), period: $('#sPeriod').value.trim() };
-}
-async function suggestPeriod() {
-  const f = readSForm(); S.sform = f;
-  try {
-    const r = await api('sessions.nextPeriod', f, { silent: true });
-    const el = $('#sPeriod'); if (el && S.page === 'session') { el.value = r.next; S.sform.period = String(r.next); }
-  } catch (e) { /* ไม่ต้องแจ้ง: ผู้ใช้กรอกเองได้ */ }
-}
-CH.sGrade = () => {
-  const g = $('#sGrade').value, rooms = roomsOf(g);
-  $('#sRoom').innerHTML = rooms.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
-  suggestPeriod();
-};
-CH.sForm = () => suggestPeriod();
-ACT.openSession = () => guard('openSession', async () => {
-  const f = readSForm(); S.sform = f;
-  const r = await api('sessions.open', f, { text: 'กำลังเปิดคาบเรียน...' });
-  S.session = r.payload; store.set('tak_session', r.payload.session.sessionId); initDraft(); updateChip();
-  toast(r.created ? 'สร้างคาบเรียนใหม่แล้ว' : 'กลับไปใช้คาบเรียนเดิม');
-  go('session', true);
-});
-ACT.reloadSess = () => guard('reloadSess', async () => { S.session = await api('attendance.get', { sessionId: S.session.session.sessionId }); initDraft(); updateChip(); toast('โหลดข้อมูลล่าสุดแล้ว'); go('session', true); });
 
 /* =====================================================================
    ส่วนที่ 2/3: เช็กชื่อ Manual · สแกนใบหน้า · ลงทะเบียนใบหน้า
    ===================================================================== */
 function initDraft() {
-  S.base = {}; S.draft = {}; S.sel = new Set();
+  S.base = {}; S.draft = {}; S.sel = new Set(); S.sIdx = {};
   if (!S.session) return;
   S.session.students.forEach(s => {
+    S.sIdx[s.studentId] = s;
     S.base[s.studentId] = { status: s.status || '', note: s.note || '', duty: !!s.duty };
     S.draft[s.studentId] = { status: s.status || '', note: s.note || '', duty: !!s.duty };
   });
@@ -637,12 +735,13 @@ function dirtyItems() {
 
 /* ---------- Manual ---------- */
 VIEWS.manual = async function (stale) {
-  if (!S.session) return needSession();
-  const P = S.session.session;
-  $('#view').innerHTML = `
-  <section class="card mb"><div class="row sp"><div><h2>${esc(P.subjectName)} · ${esc(P.grade)}/${esc(P.room)}</h2><p class="sm mut">ครั้งที่ ${esc(P.period)} · ภาคเรียน ${esc(P.term)}/${esc(P.year)} · ${thDate(P.date)}</p></div>
-    <div class="row"><button class="btn ghost sm" data-act="go" data-p="session">${ic('calendar-days')} เปลี่ยนคาบ/ห้อง</button><button class="btn ghost sm" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button></div></div>
-    <div class="row mt" id="mSummary"></div></section>
+  if (!S.pick || !S.pick.grade || !S.pick.subjectId) return needSession();
+  const changed = await ensureSession();
+  if (stale()) return;
+  if (!changed && !dirtyItems().length) initDraft();      // รับข้อมูลล่าสุด (เช่น ที่เพิ่งสแกน) ถ้าไม่มีการแก้ค้างอยู่
+  $('#view').innerHTML = `${pickBar()}
+  <section class="card mb"><div class="row sp"><div class="row" id="mSummary"></div>
+    <button class="btn ghost sm" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button></div></section>
   <section class="card">
     <div class="toolbar">
       <div class="search">${ic('search')}<input class="inp" id="mQ" placeholder="ค้นหาชื่อหรือรหัสนักเรียน" value="${esc(S.mQ)}" data-in="mQ"></div>
@@ -659,6 +758,12 @@ VIEWS.manual = async function (stale) {
   </section>
   <div class="sticky-bar row sp"><span class="sm mut" id="mDirty"></span><button class="btn" id="mSave" data-act="saveManual">${ic('save')} บันทึกการเช็กชื่อ</button></div>`;
   renderManual();
+  if (!changed) {                                         // แสดงข้อมูลเดิมทันที แล้วตรวจข้อมูลล่าสุดเงียบ ๆ
+    api('attendance.get', { session: S.pick }, { silent: true }).then(pl => {
+      if (stale() || S.page !== 'manual' || dirtyItems().length || pickKey(pl.session) !== pickKey(S.pick)) return;
+      if (JSON.stringify(pl.students) !== JSON.stringify(S.session.students)) { S.session = pl; initDraft(); renderManual(); }
+    }).catch(() => { });
+  }
 };
 function visibleStudents() {
   const q = S.mQ.trim().toLowerCase();
@@ -669,34 +774,47 @@ function visibleStudents() {
     return !q || (s.name + ' ' + s.studentId).toLowerCase().includes(q);
   });
 }
-function renderManual() {
-  if (S.page !== 'manual' || !S.session) return;
-  const list = visibleStudents();
-  const cnt = { '1': 0, 'ป': 0, 'ล': 0, 'ข': 0, '': 0 };
-  S.session.students.forEach(s => cnt[S.draft[s.studentId].status || '']++);
-  $('#mSummary').innerHTML = `<span class="badge ok">เข้าเรียน ${cnt['1']}</span><span class="badge warn">ป่วย ${cnt['ป']}</span><span class="badge info">ลา ${cnt['ล']}</span><span class="badge bad">ขาด ${cnt['ข']}</span><span class="badge gray">ยังไม่เช็ก ${cnt['']}</span><span class="badge">ทั้งหมด ${S.session.students.length} คน</span>`;
-  $('#mList').innerHTML = list.length ? list.map(s => {
-    const d = S.draft[s.studentId], id = esc(s.studentId);
-    return `<div class="stu ${S.sel.has(s.studentId) ? 'sel' : ''}">
-      <input type="checkbox" class="chk" data-ch="selOne" data-id="${id}" ${S.sel.has(s.studentId) ? 'checked' : ''} aria-label="เลือก ${esc(s.name)}">
+function rowHtml(s) {
+  const d = S.draft[s.studentId], id = esc(s.studentId), on = S.sel.has(s.studentId);
+  return `<div class="stu ${on ? 'sel' : ''}" data-sid="${id}">
+      <input type="checkbox" class="chk" data-ch="selOne" data-id="${id}" ${on ? 'checked' : ''} aria-label="เลือก ${esc(s.name)}">
       ${glyph(d.status)}
       <div style="min-width:0"><div class="b" style="overflow:hidden;text-overflow:ellipsis">${s.no ? esc(s.no) + '. ' : ''}${esc(s.name)}${s.extra ? ' <span class="badge gray">ไม่อยู่ในรายชื่อปัจจุบัน</span>' : ''}</div>
         <div class="xs mut">${id}${s.faceRegistered ? ' · <span style="color:var(--ok)">ลงทะเบียนใบหน้าแล้ว</span>' : ''}${d.duty ? ' · <span class="badge info">กิจกรรมโรงเรียน</span>' : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
       <div class="seg">${CODES.map(k => `<button class="segb ${ST[k].c} ${d.status === k ? 'on' : ''}" data-act="setSt" data-id="${id}" data-st="${k}" title="${ST[k].n}" aria-label="${ST[k].n}" aria-pressed="${d.status === k}">${k}</button>`).join('')}
-        <button class="btn ghost ic sm" style="width:42px;min-height:42px" data-act="noteEdit" data-id="${id}" title="หมายเหตุ / กิจกรรมโรงเรียน" aria-label="หมายเหตุ">${ic('pencil')}</button></div></div>`;
-  }).join('') : `<div class="empty">${ic('search')}ไม่พบนักเรียนตามเงื่อนไข</div>`;
-  const all = $('#mAll'); if (all) all.checked = list.length > 0 && list.every(s => S.sel.has(s.studentId));
+        <button class="btn ghost ic sm" style="width:42px;min-height:42px" data-act="noteEdit" data-id="${id}" title="หมายเหตุ / กิจกรรมโรงเรียน" aria-label="หมายเหตุ">${svg('pencil')}</button></div></div>`;
+}
+function renderManualMeta() {
+  const cnt = { '1': 0, 'ป': 0, 'ล': 0, 'ข': 0, '': 0 };
+  S.session.students.forEach(s => cnt[S.draft[s.studentId].status || '']++);
+  $('#mSummary').innerHTML = `<span class="badge ok">เข้าเรียน ${cnt['1']}</span><span class="badge warn">ป่วย ${cnt['ป']}</span><span class="badge info">ลา ${cnt['ล']}</span><span class="badge bad">ขาด ${cnt['ข']}</span><span class="badge gray">ยังไม่เช็ก ${cnt['']}</span><span class="badge">ทั้งหมด ${S.session.students.length} คน</span>`;
+  const list = visibleStudents(), all = $('#mAll');
+  if (all) all.checked = list.length > 0 && list.every(s => S.sel.has(s.studentId));
   $('#mBulk').hidden = S.sel.size === 0; $('#mSelN').textContent = 'เลือกแล้ว ' + S.sel.size + ' คน';
   const n = dirtyItems().length;
   $('#mDirty').textContent = n ? `มี ${n} รายการที่ยังไม่บันทึก` : 'ข้อมูลตรงกับที่บันทึกไว้';
   $('#mSave').disabled = n === 0;
-  icons();
+}
+function renderManual() {
+  if (S.page !== 'manual' || !S.session) return;
+  const list = visibleStudents();
+  $('#mList').innerHTML = list.length ? list.map(rowHtml).join('') : `<div class="empty">${ic('search')}ไม่พบนักเรียนตามเงื่อนไข</div>`;
+  renderManualMeta();
+  if (!list.length) icons();
+}
+/** อัปเดตเฉพาะแถวเดียว (เร็วกว่าวาดรายการใหม่ทั้งหมด) */
+function patchRow(id) {
+  if (S.mFilter !== 'all') return renderManual();   // การกรองสถานะทำให้รายการเปลี่ยน ต้องวาดใหม่
+  const el = document.querySelector(`.stu[data-sid="${CSS.escape(id)}"]`);
+  if (!el) return renderManual();
+  el.outerHTML = rowHtml(S.sIdx[id]);
+  renderManualMeta();
 }
 IN.mQ = el => { S.mQ = el.value; renderManual(); };
 CH.mF = el => { S.mFilter = el.value; renderManual(); };
-CH.selOne = el => { el.checked ? S.sel.add(el.dataset.id) : S.sel.delete(el.dataset.id); renderManual(); };
+CH.selOne = el => { el.checked ? S.sel.add(el.dataset.id) : S.sel.delete(el.dataset.id); patchRow(el.dataset.id); };
 CH.selAll = el => { visibleStudents().forEach(s => el.checked ? S.sel.add(s.studentId) : S.sel.delete(s.studentId)); renderManual(); };
-ACT.setSt = el => { S.draft[el.dataset.id].status = el.dataset.st; renderManual(); };
+ACT.setSt = el => { S.draft[el.dataset.id].status = el.dataset.st; patchRow(el.dataset.id); };
 ACT.bulk = el => { if (!S.sel.size) return toast('กรุณาเลือกนักเรียนก่อน', 'warning'); S.sel.forEach(id => { S.draft[id].status = el.dataset.st; }); S.sel.clear(); renderManual(); toast('ตั้งสถานะให้นักเรียนที่เลือกแล้ว ยังไม่ได้บันทึก', 'info'); };
 ACT.allOne = () => { S.session.students.forEach(s => { S.draft[s.studentId].status = '1'; }); renderManual(); toast('ตั้งทุกคนเป็น 1 แล้ว กด “บันทึก” เพื่อยืนยัน', 'info'); };
 ACT.unmarkedAbsent = () => { let n = 0; S.session.students.forEach(s => { if (!S.draft[s.studentId].status) { S.draft[s.studentId].status = 'ข'; n++; } }); renderManual(); toast(n ? `ตั้ง ${n} คนที่ยังไม่เช็กเป็น ข แล้ว` : 'ไม่มีนักเรียนที่ยังไม่เช็ก', n ? 'info' : 'warning'); };
@@ -709,19 +827,19 @@ ACT.noteEdit = async el => {
   if (!v) return;
   d.note = v.note.trim(); d.duty = v.duty;
   if (d.duty) d.status = '1';
-  renderManual();
+  patchRow(id);
 };
 ACT.saveManual = () => guard('saveManual', async () => {
   const items = dirtyItems();
   if (!items.length) return toast('ไม่มีรายการที่เปลี่ยนแปลง', 'info');
-  const r = await api('attendance.save', { sessionId: S.session.session.sessionId, items, method: 'manual' }, { text: 'กำลังบันทึกการเช็กชื่อ...' });
+  const r = await api('attendance.save', { session: S.session.session, items }, { text: 'กำลังบันทึกการเช็กชื่อ...' });
   S.session = r.payload; initDraft(); renderManual(); updateChip();
   toast(`บันทึกแล้ว (เพิ่ม ${r.created} · แก้ไข ${r.updated})`);
 });
 
 /* ---------- โมเดลและกล้อง (ใช้ร่วมกันระหว่างสแกนและลงทะเบียน) ---------- */
 const CAM = { stream: null, facing: 'user' };
-const FS = { running: false, timer: null, templates: [], marked: new Set(), blink: null, cool: 0, list: [], models: false };
+const FS = { q: Promise.resolve(), running: false, timer: null, templates: [], marked: new Set(), blink: null, cool: 0, list: [], models: false };
 const FACE_CDN = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13';
 const detOpt = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
 function loadScript(src) {
@@ -731,14 +849,24 @@ function loadScript(src) {
     document.head.appendChild(s);
   });
 }
-async function ensureModels() {
-  if (FS.models) return;
-  if (!window.faceapi) await loadScript(FACE_CDN + '/dist/face-api.js');
-  try { await faceapi.tf.setBackend('webgl'); await faceapi.tf.ready(); } catch (e) { /* ใช้ backend เริ่มต้น */ }
-  const u = FACE_CDN + '/model/';
-  await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(u), faceapi.nets.faceLandmark68Net.loadFromUri(u), faceapi.nets.faceRecognitionNet.loadFromUri(u)]);
-  FS.models = true;
+const MP = { pct: 0, fn: null, p: null };
+function ensureModels() {
+  if (FS.models) return Promise.resolve();
+  if (MP.p) return MP.p;
+  const rep = p => { MP.pct = Math.min(100, Math.round(p)); if (MP.fn) MP.fn(MP.pct); };
+  MP.p = (async () => {
+    rep(2);
+    if (!window.faceapi) await loadScript(FACE_CDN + '/dist/face-api.js');
+    rep(35);
+    try { await faceapi.tf.setBackend('webgl'); await faceapi.tf.ready(); } catch (e) { /* ใช้ backend เริ่มต้น */ }
+    rep(40);
+    const u = FACE_CDN + '/model/'; let done = 0;
+    await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68Net, faceapi.nets.faceRecognitionNet].map(n => n.loadFromUri(u).then(() => { done++; rep(40 + done * 20); })));
+    FS.models = true; rep(100);
+  })().catch(e => { MP.p = null; throw e; });
+  return MP.p;
 }
+const detOptFast = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
 function stopStream() {
   if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; }
   const v = $('#vid'); if (v) v.srcObject = null;
@@ -767,7 +895,8 @@ async function camFailed(e) {
 }
 const photoBtn = () => `<label class="btn soft" style="cursor:pointer">${ic('camera')} ถ่ายภาพด้วยกล้องเครื่อง<input type="file" accept="image/*" capture="user" id="photoIn" hidden data-ch="photoIn"></label>`;
 async function photoDetect(file) {
-  await ensureModels();
+  MP.fn = p => { const e = $('#loaderTxt'); if (e) e.textContent = 'กำลังโหลดโมเดลตรวจจับใบหน้า ' + p + '%'; };
+  await ensureModels(); MP.fn = null;
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('เปิดรูปภาพไม่สำเร็จ')); i.src = url; });
@@ -779,7 +908,7 @@ CH.photoIn = el => {
   const file = el.files && el.files[0]; el.value = '';
   if (!file) return;
   guard('photo', async () => {
-    loading(true, 'กำลังวิเคราะห์ใบหน้า...');
+    loading(true, 'กำลังโหลดโมเดล/วิเคราะห์ใบหน้า...');
     let r; try { r = await photoDetect(file); } finally { loading(false); }
     if (!r.det) return toast('ไม่พบใบหน้าในภาพ กรุณาถ่ายใหม่ให้เห็นหน้าชัด', 'warning');
     if (S.page === 'register') return rgAddSample(r.det, r.img, r.img.naturalWidth, false);
@@ -796,7 +925,7 @@ async function photoScan(det) {
   await acceptFace(m, false);
 }
 async function loadTemplates() {
-  const r = await api('face.roster', { sessionId: S.session.session.sessionId }, { silent: true });
+  const r = await api('face.roster', { session: S.session.session }, { silent: true });
   FS.templates = r.templates.map(t => ({ studentId: t.studentId, name: t.name, no: t.no, descs: t.descriptors.map(d => new Float32Array(d)) }));
   if (!FS.templates.length) {
     const go2 = await confirmBox('ยังไม่มีนักเรียนที่ลงทะเบียนใบหน้าในห้องนี้', 'ไปลงทะเบียนใบหน้าก่อน หรือเช็กชื่อด้วย Manual แทน', 'ไปหน้าลงทะเบียน');
@@ -847,15 +976,16 @@ function stepBlink(b, ear, now) {
 
 /* ---------- สแกนใบหน้า ---------- */
 VIEWS.scan = async function (stale) {
-  if (!S.session) return needSession();
-  const P = S.session.session;
+  if (!S.pick || !S.pick.grade || !S.pick.subjectId) return needSession();
+  await ensureSession();
+  if (stale()) return;
   FS.marked = new Set(S.session.students.filter(s => s.status === '1').map(s => s.studentId));
   FS.list = S.session.students.filter(s => s.status === '1' && s.method === 'face').sort((a, b) => (b.time || '').localeCompare(a.time || '')).map(s => ({ name: s.name, no: s.no, time: s.time, conf: s.confidence }));
   const live = S.meta.settings.livenessRequired === 'true';
-  $('#view').innerHTML = `
+  $('#view').innerHTML = `${pickBar()}
   <div class="split">
     <section class="card">
-      <div class="row sp mb"><div><h2>${esc(P.subjectName)} · ${esc(P.grade)}/${esc(P.room)}</h2><p class="sm mut">ครั้งที่ ${esc(P.period)} · ${thDate(P.date)} · ${live ? 'เปิดการตรวจสอบกะพริบตา (Liveness)' : 'ปิดการตรวจสอบ Liveness'}</p></div></div>
+      <div class="row sp mb"><div><h2>สแกนใบหน้า</h2><p class="sm mut">${live ? 'เปิดการตรวจสอบกะพริบตา (Liveness)' : 'ปิดการตรวจสอบ Liveness'}</p></div></div>
       <div class="cam mirror" id="cam"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas>
         <div class="ph" id="camPh">${ic('camera')}<div>กดปุ่ม “เริ่มสแกน” เพื่อเปิดกล้อง</div><div class="xs">ระบบประมวลผลใบหน้าบนเครื่องของคุณ ไม่ส่งภาพขึ้นเซิร์ฟเวอร์</div></div><div class="hint" id="hint" hidden></div></div>
       <div class="row mt">
@@ -875,6 +1005,7 @@ VIEWS.scan = async function (stale) {
     </section>
   </div>`;
   renderScanSide();
+  ensureModels().catch(() => { /* โหลดล่วงหน้า: ถ้าไม่สำเร็จจะแจ้งตอนกดเริ่มสแกน */ });
 };
 function renderScanSide() {
   if (S.page !== 'scan' || !S.session) return;
@@ -893,8 +1024,8 @@ ACT.scanStart = () => guard('scanStart', async () => {
     setHint('กำลังโหลดข้อมูลใบหน้าของนักเรียน...', 'warn');
     await loadTemplates();
     if (!FS.templates.length) { setHint(''); return; }
-    setHint('กำลังโหลดโมเดลตรวจจับใบหน้า (ครั้งแรกอาจใช้เวลาสักครู่)...', 'warn');
-    await ensureModels();
+    MP.fn = p => setHint('กำลังโหลดโมเดลตรวจจับใบหน้า ' + p + '%', 'warn'); MP.fn(MP.pct);
+    await ensureModels(); MP.fn = null;
     setHint('กำลังเปิดกล้อง...', 'warn');
     await openCam();
     FS.running = true; FS.blink = newBlink(); FS.cool = 0;
@@ -920,7 +1051,7 @@ async function scanTick() {
   if (!v || !FS.running || v.readyState < 2) return;
   const now = performance.now();
   if (now < FS.cool) return;
-  const det = await faceapi.detectSingleFace(v, detOpt()).withFaceLandmarks();
+  const det = await faceapi.detectSingleFace(v, detOptFast()).withFaceLandmarks();
   if (!FS.running) return;
   drawBox(det);
   if (!det) { FS.blink = newBlink(); setHint('หันหน้าเข้าหากล้อง'); return; }
@@ -954,24 +1085,39 @@ function matchFace(desc) {
   if (second < 9 && second - best.d < 0.04) return { amb: true };
   return best;
 }
-async function acceptFace(m, live) {
+function localSummary() {
+  const l = S.session.students, s = { total: l.length, present: 0, sick: 0, leave: 0, absent: 0, unmarked: 0, duty: 0, percent: 0 };
+  l.forEach(x => { if (x.status === '1') s.present++; else if (x.status === 'ป') s.sick++; else if (x.status === 'ล') s.leave++; else if (x.status === 'ข') s.absent++; else s.unmarked++; if (x.duty) s.duty++; });
+  s.percent = s.total ? Math.round(s.present / s.total * 1000) / 10 : 0;
+  S.session.summary = s;
+}
+/** แสดงผลทันทีที่จับคู่ได้ (ไม่รอเซิร์ฟเวอร์) แล้วส่งบันทึกต่อเข้าคิวเบื้องหลัง ถ้าบันทึกไม่สำเร็จจะย้อนกลับและแจ้งเตือน */
+function acceptFace(m, live) {
   const t = m.t, conf = Math.max(0, Math.round((1 - m.d) * 100));
-  FS.cool = performance.now() + 2600;
-  try {
-    if (FS.marked.has(t.studentId)) { showScanResult(t, true, '', conf); beep(false); setHint('บันทึกไปแล้ว', 'warn'); return; }
-    const r = await api('attendance.markFace', { sessionId: S.session.session.sessionId, studentId: t.studentId, confidence: conf, liveness: live }, { silent: true });
-    FS.marked.add(t.studentId);
-    const st = S.session.students.find(x => x.studentId === t.studentId);
-    if (st && !r.duplicate) { st.status = '1'; st.method = 'face'; st.time = r.time; st.confidence = String(conf); }
-    S.session.summary = r.summary;
-    if (!r.duplicate) FS.list.unshift({ name: t.name, no: t.no, time: r.time, conf });
-    showScanResult(t, r.duplicate, r.time, conf);
-    beep(!r.duplicate); setHint(r.duplicate ? 'บันทึกไปแล้ว' : 'บันทึกสำเร็จ', r.duplicate ? 'warn' : 'ok');
-    renderScanSide(); initDraft();
-  } catch (e) {
-    if (e.code === 'AUTH') return;
-    FS.cool = performance.now() + 2500; setHint('บันทึกไม่สำเร็จ: ' + e.message, 'bad'); beep(false);
-  }
+  FS.cool = performance.now() + 1800;
+  if (FS.marked.has(t.studentId)) { showScanResult(t, true, '', conf); beep(false); setHint('บันทึกไปแล้ว', 'warn'); return; }
+  FS.marked.add(t.studentId);
+  const st = S.session.students.find(x => x.studentId === t.studentId);
+  const prev = st ? { status: st.status, method: st.method, time: st.time, confidence: st.confidence } : null;
+  const d = new Date(), tm = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+  if (st) { st.status = '1'; st.method = 'face'; st.time = tm; st.confidence = String(conf); }
+  localSummary();
+  const item = { name: t.name, no: t.no, time: tm, conf };
+  FS.list.unshift(item);
+  showScanResult(t, false, tm, conf); beep(true); setHint('บันทึกสำเร็จ', 'ok'); renderScanSide();
+  const sess = S.session.session, sessionId = sess.sessionId;
+  FS.q = FS.q
+    .then(() => api('attendance.markFace', { session: sess, studentId: t.studentId }, { silent: true }))
+    .then(r => {
+      if (S.session && S.session.session.sessionId === sessionId) { S.session.summary = r.summary; item.time = r.time; if (st) st.time = r.time; renderScanSide(); }
+    })
+    .catch(e => {
+      FS.marked.delete(t.studentId);
+      const i = FS.list.indexOf(item); if (i >= 0) FS.list.splice(i, 1);
+      if (st && prev) Object.assign(st, prev);
+      localSummary(); renderScanSide();
+      if (e.code !== 'AUTH') { setHint('บันทึกไม่สำเร็จ: ' + e.message, 'bad'); beep(false); toast('บันทึก ' + t.name + ' ไม่สำเร็จ: ' + e.message, 'error'); }
+    });
 }
 function showScanResult(t, dup, time, conf) {
   const el = $('#scRes'); if (!el) return;
@@ -983,7 +1129,7 @@ ACT.fillAbsent = async () => {
   if (!sm.unmarked) return toast('ทุกคนถูกบันทึกแล้ว', 'info');
   if (!(await confirmBox('จบคาบและบันทึกคนที่ยังไม่ได้เช็กเป็น “ขาด”?', `มีนักเรียนที่ยังไม่ได้เช็ก ${sm.unmarked} คน ภายหลังแก้ไขสถานะได้ที่หน้า Manual หรือประวัติ`, 'บันทึกเป็นขาด', true))) return;
   guard('fillAbsent', async () => {
-    const r = await api('attendance.fillRemaining', { sessionId: S.session.session.sessionId, status: 'ข' });
+    const r = await api('attendance.fillRemaining', { session: S.session.session, status: 'ข' });
     S.session = r.payload; initDraft(); renderScanSide(); toast(`บันทึกเป็นขาด ${r.filled} คน`);
   });
 };
@@ -991,13 +1137,13 @@ ACT.fillAbsent = async () => {
 /* ---------- ลงทะเบียนใบหน้า ---------- */
 const RG = { studentId: '', samples: [], thumbs: [], q: '', grade: '', room: '' };
 const RG_STEPS = ['มองตรงที่กล้อง', 'หันหน้าไปทางซ้ายเล็กน้อย', 'หันหน้าไปทางขวาเล็กน้อย', 'เงยหน้าเล็กน้อย', 'ก้มหน้าเล็กน้อย', 'ยิ้มเล็กน้อย', 'ถอยห่างกล้องเล็กน้อย', 'เข้าใกล้กล้องเล็กน้อย'];
-async function loadStudents(force) {
+async function loadStudents(force, silent) {
   if (S.students && !force) return;
-  const r = await api('students.list', {});
+  const r = await api('students.list', {}, { silent: !!silent });
   S.students = r.students; S.studentsMeta = r.meta;
 }
 VIEWS.register = async function (stale) {
-  await loadStudents(true);
+  if (!S.students) await loadStudents(true);
   if (stale()) return;
   RG.samples = []; RG.thumbs = [];
   const grades = Array.from(new Set(S.meta.classes.filter(c => c.active).map(c => c.grade)));
@@ -1031,6 +1177,8 @@ VIEWS.register = async function (stale) {
     </section>
   </div>`;
   renderRgList(); renderRgSamples();
+  ensureModels().catch(() => { /* โหลดล่วงหน้า */ });
+  loadStudents(true, true).then(() => { if (!stale() && S.page === 'register') renderRgList(); }).catch(() => { });
 };
 function rgFiltered() {
   const q = RG.q.trim().toLowerCase();
@@ -1058,7 +1206,7 @@ IN.rgQ = el => { RG.q = el.value; renderRgList(); };
 CH.rgFilter = el => { RG.grade = $('#rgGrade').value; RG.room = el.id === 'rgGrade' ? '' : $('#rgRoom').value; go('register', true); };
 CH.rgPick = el => { RG.studentId = el.value; RG.samples = []; RG.thumbs = []; renderRgInfo(); renderRgSamples(); };
 ACT.rgCam = () => guard('rgCam', async () => {
-  try { setHint('กำลังโหลดโมเดลตรวจจับใบหน้า...', 'warn'); await ensureModels(); setHint('กำลังเปิดกล้อง...', 'warn'); await openCam(); setHint('จัดใบหน้าให้อยู่กลางภาพ แล้วกด “จับตัวอย่าง”'); }
+  try { MP.fn = p => setHint('กำลังโหลดโมเดลตรวจจับใบหน้า ' + p + '%', 'warn'); MP.fn(MP.pct); await ensureModels(); MP.fn = null; setHint('กำลังเปิดกล้อง...', 'warn'); await openCam(); setHint('จัดใบหน้าให้อยู่กลางภาพ แล้วกด “จับตัวอย่าง”'); }
   catch (e) { setHint(''); if (e.cam) await camFailed(e); else throw e; }
 });
 ACT.rgClear = () => { RG.samples = []; RG.thumbs = []; renderRgSamples(); };
@@ -1105,7 +1253,7 @@ ACT.rgSave = () => guard('rgSave', async () => {
   }
   toast('บันทึกข้อมูลใบหน้าสำเร็จ');
   RG.samples = []; RG.thumbs = []; await loadStudents(true); renderRgList(); renderRgSamples();
-  if (S.session) { S.session = await api('attendance.get', { sessionId: S.session.session.sessionId }, { silent: true }).catch(() => S.session); initDraft(); }
+  if (S.session) { S.session = await api('attendance.get', { session: S.session.session }, { silent: true }).catch(() => S.session); initDraft(); }
 });
 ACT.rgDelete = async () => {
   const s = S.students.find(x => x.studentId === RG.studentId); if (!s) return;
@@ -1126,8 +1274,10 @@ const optHtml = (arr, v, all) => (all ? `<option value="">${all}</option>` : '')
 
 /* ---------- นักเรียน ---------- */
 VIEWS.students = async function (stale) {
-  await loadStudents(true);
+  const had = !!S.students;
+  if (!had) await loadStudents(true);
   if (stale()) return;
+  S.stLimit = 120;
   const admin = S.user.role === 'admin', f = S.stF;
   $('#view').innerHTML = `<section class="card">
     <div class="row sp mb"><div><h2>รายชื่อนักเรียน</h2><p class="sm mut" id="stMeta"></p></div>
@@ -1140,23 +1290,25 @@ VIEWS.students = async function (stale) {
     </div>
     <div class="tbl-wrap mt-s"><table class="tbl stack"><thead><tr><th class="num">เลขที่</th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ชั้น/ห้อง</th><th>ใบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody id="stBody"></tbody></table></div></section>`;
   renderStudents();
+  if (had) loadStudents(true, true).then(() => { if (!stale() && S.page === 'students') renderStudents(); }).catch(() => { });
 };
 function renderStudents() {
   const f = S.stF, q = f.q.trim().toLowerCase(), admin = S.user.role === 'admin';
   const list = S.students.filter(s => (!f.grade || s.grade === f.grade) && (!f.room || s.room === f.room) && (!f.status || s.status === f.status) && (!q || (s.name + ' ' + s.studentId).toLowerCase().includes(q)));
   $('#stMeta').textContent = `แสดง ${list.length} จาก ${S.studentsMeta.total} คน · ลงทะเบียนใบหน้าแล้ว ${S.studentsMeta.face} คน`;
-  $('#stBody').innerHTML = list.length ? list.map(s => `<tr>
+  $('#stBody').innerHTML = list.length ? list.slice(0, S.stLimit).map(s => `<tr>
     <td class="num" data-l="เลขที่">${esc(s.no || '-')}</td><td data-l="รหัส">${esc(s.studentId)}</td><td data-l="ชื่อ"><b>${esc(s.name)}</b></td><td data-l="ชั้น/ห้อง">${esc(s.grade)}/${esc(s.room)}</td>
     <td data-l="ใบหน้า">${s.faceRegistered ? `<span class="badge ok">ลงทะเบียนแล้ว (${s.faceSamples})</span>` : s.consent ? '<span class="badge warn">ยินยอมแล้ว</span>' : '<span class="badge gray">ยังไม่ลงทะเบียน</span>'}</td>
     <td data-l="สถานะ">${s.status === 'active' ? '<span class="badge ok">ใช้งาน</span>' : '<span class="badge gray">พักการใช้งาน</span>'}</td>
-    <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="stuFace" data-id="${esc(s.studentId)}" title="ลงทะเบียนใบหน้า" aria-label="ลงทะเบียนใบหน้า">${ic('scan-face')}</button>
-      <button class="btn ghost ic sm" data-act="stuEdit" data-id="${esc(s.studentId)}" title="แก้ไข" aria-label="แก้ไข">${ic('pencil')}</button>
-      ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="stuDel" data-id="${esc(s.studentId)}" title="ลบ" aria-label="ลบ">${ic('trash-2')}</button>` : ''}</div></td></tr>`).join('')
+    <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="stuFace" data-id="${esc(s.studentId)}" title="ลงทะเบียนใบหน้า" aria-label="ลงทะเบียนใบหน้า">${svg('face')}</button>
+      <button class="btn ghost ic sm" data-act="stuEdit" data-id="${esc(s.studentId)}" title="แก้ไข" aria-label="แก้ไข">${svg('pencil')}</button>
+      ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="stuDel" data-id="${esc(s.studentId)}" title="ลบ" aria-label="ลบ">${svg('trash')}</button>` : ''}</div></td></tr>`).join('') + (list.length > S.stLimit ? `<tr><td colspan="7" class="tc"><button class="btn ghost sm" data-act="stMore">แสดงเพิ่ม (${S.stLimit}/${list.length})</button></td></tr>` : '')
     : `<tr><td colspan="7"><div class="empty">${ic('users')}ไม่พบนักเรียน</div></td></tr>`;
   icons();
 }
-IN.stQ = el => { S.stF.q = el.value; renderStudents(); };
-CH.stF = el => { S.stF.grade = $('#stG').value; S.stF.status = $('#stS').value; S.stF.room = el.id === 'stG' ? '' : $('#stR').value; if (el.id === 'stG') $('#stR').innerHTML = optHtml(roomList(S.stF.grade), '', 'ทั้งหมด'); renderStudents(); };
+ACT.stMore = () => { S.stLimit += 200; renderStudents(); };
+IN.stQ = el => { S.stF.q = el.value; S.stLimit = 120; renderStudents(); };
+CH.stF = el => { S.stLimit = 120; S.stF.grade = $('#stG').value; S.stF.status = $('#stS').value; S.stF.room = el.id === 'stG' ? '' : $('#stR').value; if (el.id === 'stG') $('#stR').innerHTML = optHtml(roomList(S.stF.grade), '', 'ทั้งหมด'); renderStudents(); };
 async function studentForm(s) {
   const isNew = !s;
   const extra = `<datalist id="dlG">${gradeList().map(g => `<option value="${esc(g)}">`).join('')}</datalist><datalist id="dlR">${roomList('').map(g => `<option value="${esc(g)}">`).join('')}</datalist>`;
@@ -1217,7 +1369,7 @@ VIEWS.history = async function (stale) {
       <div class="field"><label>ชื่อ/รหัส</label><input class="inp" id="hQ" value="${esc(f.q)}" placeholder="ค้นหา"></div>
       <button class="btn" data-act="hSearch">${ic('search')} ค้นหา</button>
     </div></section>
-  <section class="card mt"><div class="row sp mb"><h2 id="hCount">ผลการค้นหา</h2></div><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th class="num">ครั้งที่</th><th>นักเรียน</th><th>ชั้น/ห้อง</th><th class="num">สถานะ</th><th>วิธี/เวลา</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
+  <section class="card mt"><div class="row sp mb"><h2 id="hCount">ผลการค้นหา</h2></div><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>นักเรียน</th><th>ชั้น/ห้อง</th><th class="num">สถานะ</th><th>วิธี/เวลา</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
   <div class="tc mt" id="hMore"></div></section>`;
   await searchHistory(true);
 };
@@ -1236,14 +1388,13 @@ function renderHistory() {
   const admin = S.user.role === 'admin', rows = S.hist.rows;
   $('#hCount').textContent = `ผลการค้นหา ${S.hist.total} รายการ`;
   $('#hBody').innerHTML = rows.length ? rows.map((r, i) => `<tr>
-    <td data-l="วันที่">${thDate(r.date)}</td><td class="num" data-l="ครั้งที่">${esc(r.period)}</td>
-    <td data-l="นักเรียน"><b>${esc(r.name)}</b><div class="xs mut">${esc(r.studentId)} · ${esc(r.subjectName)}</div></td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td>
+    <td data-l="วันที่">${thDate(r.date)}</td><td data-l="นักเรียน"><b>${esc(r.name)}</b><div class="xs mut">${esc(r.studentId)} · ${esc(r.subjectName)}</div></td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td>
     <td class="num" data-l="สถานะ">${glyph(r.status)}</td>
     <td data-l="วิธี/เวลา">${r.method === 'face' ? '<span class="badge info">สแกนใบหน้า</span>' : '<span class="badge gray">ครูเช็ก</span>'} <span class="xs mut">${esc(r.time)}</span></td>
     <td data-l="หมายเหตุ">${r.duty ? '<span class="badge info">กิจกรรมโรงเรียน</span> ' : ''}${esc(r.note)}</td>
     <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="hEdit" data-i="${i}" title="แก้ไขสถานะ" aria-label="แก้ไข">${ic('pencil')}</button>
       ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="hDel" data-i="${i}" title="ลบรายการ" aria-label="ลบ">${ic('trash-2')}</button>` : ''}</div></td></tr>`).join('')
-    : `<tr><td colspan="8"><div class="empty">${ic('history')}ไม่พบข้อมูลตามเงื่อนไข</div></td></tr>`;
+    : `<tr><td colspan="7"><div class="empty">${ic('history')}ไม่พบข้อมูลตามเงื่อนไข</div></td></tr>`;
   $('#hMore').innerHTML = rows.length < S.hist.total ? `<button class="btn ghost" data-act="hMore">โหลดเพิ่ม (${rows.length}/${S.hist.total})</button>` : '';
   icons();
 }
@@ -1252,7 +1403,7 @@ ACT.hEdit = async el => {
   const r = S.hist.rows[+el.dataset.i]; let st = r.status;
   const res = await Swal.fire({
     title: 'แก้ไขสถานะย้อนหลัง', width: 520, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#3156e0', reverseButtons: true,
-    html: `<div class="swal-form"><div><b>${esc(r.name)}</b><div class="xs mut">${thDate(r.date)} · ครั้งที่ ${esc(r.period)} · ${esc(r.subjectName)}</div></div>
+    html: `<div class="swal-form"><div><b>${esc(r.name)}</b><div class="xs mut">${thDate(r.date)} · ${esc(r.subjectName)} · ${esc(r.grade)}/${esc(r.room)}</div></div>
       <div class="statusrow" id="hbtns">${CODES.map(k => `<button type="button" class="segb ${ST[k].c} ${st === k ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
       <div class="field"><label for="hNote">หมายเหตุ</label><textarea class="inp" id="hNote" maxlength="200">${esc(r.note)}</textarea></div>
       <label class="row" style="gap:8px"><input type="checkbox" class="chk" id="hDuty" ${r.duty ? 'checked' : ''}><span>เข้าร่วมกิจกรรมโรงเรียน / ปฏิบัติหน้าที่แทนโรงเรียน</span></label></div>`,
@@ -1261,22 +1412,23 @@ ACT.hEdit = async el => {
   });
   if (!res.isConfirmed) return;
   guard('hEdit', async () => {
-    await api('attendance.save', { sessionId: r.sessionId, items: [{ studentId: r.studentId, status: st, note: res.value.note, duty: res.value.duty }] });
-    toast('แก้ไขแล้ว (บันทึกประวัติการแก้ไขใน Logs)');
-    if (S.session && S.session.session.sessionId === r.sessionId) { S.session = await api('attendance.get', { sessionId: r.sessionId }, { silent: true }); initDraft(); }
+    const sess = { date: r.date, subjectId: r.subjectId, grade: r.grade, room: r.room, term: r.term, year: r.year };
+    await api('attendance.save', { session: sess, items: [{ studentId: r.studentId, status: st, note: res.value.note, duty: res.value.duty }] });
+    toast('แก้ไขแล้ว');
+    if (S.session && S.session.session.sessionId === r.sessionId) { S.session = null; }   // ให้โหลดใหม่เมื่อกลับไปหน้าเช็กชื่อ
     await searchHistory(true);
   });
 };
 ACT.hDel = async el => {
   const r = S.hist.rows[+el.dataset.i];
-  if (!(await confirmBox('ลบรายการเช็กชื่อ?', `${esc(r.name)} · ${thDate(r.date)} ครั้งที่ ${esc(r.period)}`, 'ลบรายการ', true))) return;
+  if (!(await confirmBox('ลบรายการเช็กชื่อ?', `${esc(r.name)} · ${thDate(r.date)} · ${esc(r.subjectName)}`, 'ลบรายการ', true))) return;
   guard('hDel', async () => { await api('attendance.delete', { recordId: r.recordId }); toast('ลบรายการแล้ว'); await searchHistory(true); });
 };
 
 /* ---------- รายงานและส่งออก Excel ---------- */
 const RP = { mode: 'range', from: '', to: '', date: '', month: '', term: '', year: '', grade: '', room: '', subjectId: '', studentId: '', rep: null };
 VIEWS.reports = async function (stale) {
-  await loadStudents(true);
+  if (!S.students) await loadStudents(true);
   if (stale()) return;
   const m = S.meta;
   if (!RP.from) { const d = new Date(); d.setDate(d.getDate() - 30); RP.from = isoOf(d); RP.to = m.today; RP.date = m.today; RP.month = m.today.slice(0, 7); RP.term = m.settings.currentTerm; RP.year = m.settings.currentYear; }
@@ -1346,7 +1498,7 @@ ACT.rExport = () => guard('rExport', async () => {
 let setTab = 'general';
 VIEWS.settings = async function (stale) {
   if (S.user.role !== 'admin') { $('#view').innerHTML = `<div class="card empty">${ic('lock')}<h3>เฉพาะผู้ดูแลระบบ</h3></div>`; return; }
-  const tabs = [['general', 'ทั่วไป'], ['subjects', 'รายวิชา'], ['classes', 'ห้องเรียน'], ['users', 'ผู้ใช้งาน'], ['logs', 'ประวัติการแก้ไข (Logs)'], ['db', 'ฐานข้อมูล']];
+  const tabs = [['general', 'ทั่วไป'], ['subjects', 'รายวิชา'], ['classes', 'ห้องเรียน'], ['users', 'ผู้ใช้งาน'], ['db', 'ฐานข้อมูล']];
   $('#view').innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button class="${setTab === k ? 'on' : ''}" data-act="setTab" data-t="${k}">${l}</button>`).join('')}</div><div id="setBody"></div>`;
   await renderSetTab(stale);
 };
@@ -1377,11 +1529,8 @@ async function renderSetTab(stale) {
       <div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>อีเมล</th><th>สิทธิ์</th><th>เข้าสู่ระบบล่าสุด</th><th></th></tr></thead><tbody>
       ${us.map(u => `<tr><td data-l="ชื่อผู้ใช้">${esc(u.username)}</td><td data-l="ชื่อ"><b>${esc(u.displayName)}</b> ${u.active ? '' : '<span class="badge gray">ปิด</span>'}</td><td data-l="อีเมล">${esc(u.email || '-')}</td><td data-l="สิทธิ์">${u.role === 'admin' ? '<span class="badge">ผู้ดูแล</span>' : '<span class="badge info">ครู</span>'}</td><td data-l="ล่าสุด">${esc(u.lastLogin || '-')}</td>
       <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="userEdit" data-id="${esc(u.userId)}" aria-label="แก้ไข">${ic('pencil')}</button><button class="btn ghost ic sm" style="color:var(--bad)" data-act="userDel" data-id="${esc(u.userId)}" aria-label="ลบ">${ic('trash-2')}</button></div></td></tr>`).join('')}</tbody></table></div></section>`;
-  } else if (setTab === 'logs') {
-    el.innerHTML = `<section class="card"><div class="row sp mb"><h2>ประวัติการแก้ไขข้อมูล</h2><div class="row"><input class="inp" id="lgQ" placeholder="ค้นหา" style="width:200px"><button class="btn ghost" data-act="logSearch">${ic('search')} ค้นหา</button></div></div><div id="logBody"></div></section>`;
-    await loadLogs();
   } else {
-    el.innerHTML = `<section class="card"><h2>ฐานข้อมูล Google Sheets</h2><p>ข้อมูลทั้งหมดเก็บใน Spreadsheet: Students, Attendance, FaceData, Classes, Subjects, Sessions, Users, Settings, Logs</p>
+    el.innerHTML = `<section class="card"><h2>ฐานข้อมูล Google Sheets</h2><p>ข้อมูลเก็บเท่าที่จำเป็นใน Spreadsheet: Students, Attendance, FaceData, Classes, Subjects, Users, Settings (ไม่เก็บ Logs และไม่เก็บรูปภาพใบหน้า)</p>
       ${m.dbUrl ? `<a class="btn mt" href="${esc(m.dbUrl)}" target="_blank" rel="noopener">${ic('database')} เปิดฐานข้อมูล</a>` : ''}<p class="xs mut mt-s">ควรแชร์ไฟล์นี้เฉพาะเจ้าของระบบ เพราะ FaceData เป็นข้อมูลชีวมิติ (ค่าตัวเลข ไม่ใช่รูปภาพ) และ Users เก็บรหัสผ่านแบบแฮช</p></section>`;
   }
   icons();
@@ -1389,7 +1538,7 @@ async function renderSetTab(stale) {
 IN.gThr = el => { $('#gThrV').textContent = el.value; };
 ACT.saveSettings = () => guard('saveSettings', async () => {
   const s = await api('settings.save', { settings: { schoolName: $('#gSchool').value, currentTerm: $('#gTerm').value, currentYear: $('#gYear').value, faceThreshold: $('#gThr').value, livenessRequired: $('#gLive').checked, consentText: $('#gConsent').value } });
-  S.meta.settings = s; S.sform = null; toast('บันทึกการตั้งค่าแล้ว');
+  S.meta.settings = s; if (S.pick) { S.pick.term = s.currentTerm; S.pick.year = s.currentYear; } toast('บันทึกการตั้งค่าแล้ว');
 });
 ACT.subjEdit = async el => {
   const s = el.dataset.id ? S.meta.subjects.find(x => x.subjectId === el.dataset.id) : null;
@@ -1426,18 +1575,11 @@ ACT.userDel = async el => {
   if (!(await confirmBox('ลบผู้ใช้?', '', 'ลบ', true))) return;
   guard('userDel', async () => { S.users = await api('users.delete', { userId: el.dataset.id }); toast('ลบแล้ว'); go('settings', true); });
 };
-async function loadLogs() {
-  const q = ($('#lgQ') || {}).value || '';
-  const r = await api('logs.list', { q });
-  $('#logBody').innerHTML = `<p class="xs mut mb">แสดง ${r.rows.length} รายการล่าสุด จากทั้งหมด ${r.total}</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>เป้าหมาย</th><th>รายละเอียด</th></tr></thead><tbody>
-    ${r.rows.map(l => `<tr><td class="xs" style="white-space:nowrap">${esc(l.time)}</td><td>${esc(l.user)}</td><td><span class="badge">${esc(l.action)}</span></td><td class="xs">${esc(l.target)}</td><td class="xs">${esc(l.detail)}</td></tr>`).join('')}</tbody></table></div>`;
-}
-ACT.logSearch = () => guard('logSearch', loadLogs);
-
 /* ---------- เริ่มทำงาน ---------- */
 window.addEventListener('beforeunload', stopCam);
 document.addEventListener('visibilitychange', () => { if (document.hidden && FS.running) ACT.scanStop(); });
 boot();
+}
 </script>
 </body>
 </html>
