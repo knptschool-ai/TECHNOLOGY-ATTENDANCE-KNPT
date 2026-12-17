@@ -87,13 +87,13 @@ textarea.inp{min-height:84px;resize:vertical}
 .form-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .toolbar .field{flex:1 1 150px}
-.search{position:relative;flex:2 1 220px}.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut)}.search .inp{padding-left:38px}
+.search{position:relative;flex:2 1 220px}.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut)}.search .inp{padding-left:38px}
 .badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--violet-s);color:var(--navy-3);white-space:nowrap}
 .badge.ok{background:var(--ok-s);color:var(--ok)}.badge.warn{background:var(--warn-s);color:var(--warn)}.badge.bad{background:var(--bad-s);color:var(--bad)}.badge.info{background:var(--info-s);color:var(--info)}.badge.gray{background:#eef0f8;color:var(--mut)}
 .tabs{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin-bottom:16px}
 .tabs button{border:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:600;color:var(--mut);white-space:nowrap}
 .tabs button.on{background:var(--navy-2);color:#fff;border-color:var(--navy-2)}
-.empty{text-align:center;padding:36px 12px;color:var(--mut)}.empty i{width:2.2em;height:2.2em;color:var(--violet);margin-bottom:8px;display:block;margin-inline:auto}
+.empty{text-align:center;padding:36px 12px;color:var(--mut)}.empty svg{width:2.2em;height:2.2em;color:var(--violet);margin-bottom:8px;display:block;margin-inline:auto}
 
 /* ---------- Status glyph (ตัวเด่นของระบบ: รหัส 1 ป ล ข) ---------- */
 .glyph{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font-family:'Prompt';font-weight:700;font-size:1.05rem;flex:none}
@@ -155,10 +155,6 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
 .login .brand b{color:var(--navy)}.login .brand span{color:var(--mut)}
 
 /* ---------- Loader ---------- */
-#loader{position:fixed;inset:0;background:rgba(14,20,51,.35);backdrop-filter:blur(2px);z-index:9999;display:none;place-items:center;flex-direction:column;gap:12px;color:#fff;font-weight:600}
-#loader.show{display:flex}
-.spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
 .swal2-popup{font-family:'Sarabun',sans-serif!important;border-radius:20px!important}
 .swal2-title{font-family:'Prompt',sans-serif!important;font-size:1.25rem!important}
 .swal-form{text-align:left;display:grid;gap:12px}
@@ -175,7 +171,7 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
   .bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;height:var(--bot);background:#fff;border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
   .bottom button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.7rem;color:var(--mut);font-weight:600}
   .bottom button.on{color:var(--royal)}
-  .bottom button i{width:1.4em;height:1.4em}
+  .bottom button svg{width:1.4em;height:1.4em}
   .split{grid-template-columns:1fr}
   .sticky-bar{bottom:calc(var(--bot) + 8px + env(safe-area-inset-bottom))}
 }
@@ -195,66 +191,69 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
 }
 
 /* ---------- Boot screen (โหลดหน้าเว็บ %) + แถบโหลดเมื่อเปลี่ยนหน้า + เครดิต ---------- */
-#boot{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;color:#fff;text-align:center;transition:opacity .35s;background:radial-gradient(900px 500px at 15% 10%,rgba(138,124,240,.35),transparent 60%),radial-gradient(800px 500px at 90% 90%,rgba(49,86,224,.35),transparent 60%),#0e1433;font-family:'Sarabun',system-ui,sans-serif}
-.bwrap{width:min(360px,86vw)}
-.bwrap .logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(135deg,#3156e0,#8a7cf0);display:grid;place-items:center;font-family:'Prompt',sans-serif;font-weight:700;font-size:1.4rem;box-shadow:0 14px 30px -10px rgba(138,124,240,.9);animation:flt 2.4s ease-in-out infinite}
-@keyframes flt{50%{transform:translateY(-6px)}}
-.bwrap h1{font-family:'Prompt',sans-serif;font-size:1.15rem;letter-spacing:.04em;font-weight:600}
-.bwrap p{color:#aab2e6;font-size:.85rem;margin:2px 0 22px}
-.bbar{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-.bbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#6f8cff,#a99bff);box-shadow:0 0 18px rgba(138,124,240,.8)}
-.brow{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:.85rem;color:#c9cffa;text-align:left}
-.brow b{font-family:'Prompt',sans-serif;font-size:1.05rem;color:#fff}
+#boot{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;color:#fff;text-align:center;transition:opacity .2s;background:rgba(14,20,51,.42);backdrop-filter:blur(2px);font-family:'Sarabun',system-ui,sans-serif}
+#boot.solid{background:radial-gradient(900px 500px at 15% 10%,rgba(138,124,240,.35),transparent 60%),radial-gradient(800px 500px at 90% 90%,rgba(49,86,224,.35),transparent 60%),#0e1433;backdrop-filter:none}
+#bootPct{font-family:'Prompt',system-ui,sans-serif;font-weight:700;font-size:clamp(3.2rem,14vw,5.5rem);line-height:1;letter-spacing:.02em;text-shadow:0 8px 30px rgba(49,86,224,.7);font-variant-numeric:tabular-nums}
 .credit{font-size:.78rem;color:#8b94c9;text-align:center;padding:16px 10px}
-#boot .credit{position:absolute;bottom:8px;left:0;right:0}
+#boot .credit{position:absolute;bottom:8px;left:0;right:0;display:none}
+#boot.solid .credit{display:block}
 .login .credit,.main footer.credit{color:var(--mut)}
 .login .credit{padding:18px 0 0}
-#navprog{position:fixed;left:0;top:0;height:3px;width:0;z-index:9000;background:linear-gradient(90deg,#3156e0,#8a7cf0);transition:width .2s,opacity .3s;opacity:0}
-#navpct{position:fixed;top:10px;right:12px;z-index:9001;background:#1a2252;color:#fff;font-size:.78rem;padding:3px 10px;border-radius:99px;display:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.5)}
+.cs{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;font-family:'Prompt',sans-serif;font-weight:700;font-size:.85rem}
+.cs.s1{background:var(--ok-s);color:var(--ok)}.cs.s2{background:var(--warn-s);color:var(--warn)}.cs.s3{background:var(--info-s);color:var(--info)}.cs.s4{background:var(--bad-s);color:var(--bad)}.cs.s0{background:#f1f2f8;color:var(--mut)}
+.rep th,.rep td{white-space:nowrap}.rep td.nt{white-space:normal;min-width:200px}
+.rep th:nth-child(1),.rep td:nth-child(1){position:sticky;left:0;z-index:2;background:#fff;min-width:56px;text-align:center}
+.rep th:nth-child(2),.rep td:nth-child(2){position:sticky;left:56px;z-index:2;background:#fff;min-width:170px}
+.rep th:nth-child(1),.rep th:nth-child(2){background:#f4f5fc}
 .skel{height:14px;border-radius:8px;background:linear-gradient(90deg,#e8ebf8 25%,#f4f5fc 50%,#e8ebf8 75%);background-size:200% 100%;animation:shim 1.2s linear infinite;margin:10px 0}
 @keyframes shim{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="boot"><div class="bwrap"><div class="logo">TA</div><h1>TECHNOLOGY ATTENDANCE</h1><p>KNPT · ระบบเช็กชื่อวิชาเทคโนโลยี</p>
-  <div class="bbar"><i id="bootBar"></i></div><div class="brow"><span id="bootTxt">กำลังเริ่มระบบ...</span><b id="bootPct">0%</b></div></div>
+<div id="boot" class="solid" role="status" aria-live="polite"><div id="bootPct">0%</div>
   <div class="credit">© 2026 - Developed by นายพิทักษ์ เนื้อทองสยาม (ครูเบนซ์)</div></div>
-<div id="navprog"></div><div id="navpct"></div>
 <div id="root"></div>
-<div id="loader" role="status" aria-live="polite"><div class="spin"></div><span id="loaderTxt">กำลังประมวลผล...</span></div>
 <script>
-/* ตัวโหลดระบบ: โหลดไลบรารีแบบขนาน แสดงความคืบหน้าเป็น % แล้วค่อยเริ่มแอป */
+/* ตัวโหลดระบบ: แสดงสถานะเป็น % กึ่งกลางหน้าเว็บ (จุดเดียว) ใช้ทั้งตอนเปิดเว็บ เปลี่ยนหน้า และรอเซิร์ฟเวอร์ */
 (function () {
-  var shown = 0, target = 0, ceil = 0, timer, finished = false;
-  function paint() {
-    var b = document.getElementById('bootBar'); if (!b) return;
-    b.style.width = shown + '%'; document.getElementById('bootPct').textContent = Math.floor(shown) + '%';
-  }
-  timer = setInterval(function () {
-    if (shown < target) { shown += finished ? Math.max(5, (target - shown) * 0.4) : Math.max(0.6, (target - shown) * 0.14); if (shown > target) shown = target; }
+  var el = document.getElementById('boot'), pct = document.getElementById('bootPct');
+  var shown = 0, target = 0, ceil = 0, timer = null, mode = 'boot', tasks = 0, showT = null, visible = true, fast = false, onFull = null;
+  function paint() { pct.textContent = Math.floor(shown) + '%'; }
+  function tick() {
+    if (shown < target) { shown += fast ? Math.max(5, (target - shown) * 0.4) : Math.max(0.6, (target - shown) * 0.14); if (shown > target) shown = target; }
     else if (shown < ceil) shown += 0.12;
     paint();
-  }, 50);
+    if (onFull && shown >= 99.9) { var f = onFull; onFull = null; f(); }
+  }
+  function run() { if (!timer) timer = setInterval(tick, 50); }
+  function stop() { clearInterval(timer); timer = null; }
+  function reset() { shown = 0; target = 0; ceil = 0; fast = false; onFull = null; paint(); }
+  function hide() { visible = false; el.style.opacity = 0; setTimeout(function () { if (!visible) el.style.display = 'none'; }, 220); }
+  function show() { visible = true; el.style.display = 'grid'; el.style.opacity = 1; }
   window.TAKP = {
-    to: function (t, c, txt) {
-      target = Math.max(target, t); ceil = Math.max(ceil, c || t);
-      if (txt) { var e = document.getElementById('bootTxt'); if (e) e.textContent = txt; }
+    to: function (t, c) { target = Math.max(target, t); ceil = Math.max(ceil, c || t); },
+    done: function () {                                  // จบการโหลดครั้งแรก
+      if (mode !== 'boot') return;
+      fast = true; target = 100; ceil = 100;
+      onFull = function () { mode = 'idle'; el.className = ''; hide(); stop(); reset(); };
     },
-    done: function () {
-      if (finished) return; finished = true; target = 100; ceil = 100;
-      var w = setInterval(function () {
-        if (shown >= 99.9) {
-          clearInterval(w); clearInterval(timer);
-          var e = document.getElementById('boot'); if (!e) return;
-          e.style.opacity = 0; setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 380);
-        }
-      }, 40);
+    begin: function () {                                 // เริ่มงานรอ (เปลี่ยนหน้า/เรียกเซิร์ฟเวอร์) แสดงเมื่อรอเกิน 0.22 วินาที
+      if (mode === 'boot') return;
+      tasks++;
+      if (tasks === 1) { clearTimeout(showT); reset(); target = 25; ceil = 88; run(); showT = setTimeout(function () { if (tasks > 0) show(); }, 220); }
     },
-    err: function (m) {
-      var e = document.getElementById('bootTxt');
-      if (e) e.innerHTML = '<span style="color:#ffb4b9">' + m + '</span> <a href="" onclick="location.reload();return false" style="color:#fff">ลองใหม่</a>';
-    }
+    set: function (p) { if (mode === 'boot' || tasks === 0) return; target = Math.max(target, p); ceil = Math.max(ceil, p); },
+    end: function () {
+      if (mode === 'boot') return;
+      tasks = Math.max(0, tasks - 1);
+      if (tasks === 0) {
+        clearTimeout(showT);
+        if (!visible) { stop(); reset(); }
+        else { fast = true; target = 100; ceil = 100; onFull = function () { hide(); stop(); reset(); }; }
+      }
+    },
+    err: function (m) { pct.innerHTML = '<span style="font-size:1rem;font-family:Sarabun,sans-serif">' + m + ' <a href="" onclick="location.reload();return false" style="color:#fff">ลองใหม่</a></span>'; }
   };
   function load(src) {
     return new Promise(function (res, rej) {
@@ -266,15 +265,12 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
   window.loadChart = function () {
     return window.__cp || (window.__cp = window.Chart ? Promise.resolve() : load('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').catch(function (e) { window.__cp = null; throw e; }));
   };
-  var got = 0;
-  TAKP.to(4, 14, 'กำลังโหลดส่วนประกอบของระบบ...');
-  Promise.all([
-    load('https://cdn.jsdelivr.net/npm/lucide@0.263.1/dist/umd/lucide.min.js').then(function () { got += 16; TAKP.to(4 + got, 8 + got); }, function () { got += 16; }),
-    load('https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js').then(function () { got += 20; TAKP.to(4 + got, 8 + got); })
-  ]).then(function () {
-    TAKP.to(42, 60, 'กำลังเริ่มระบบ...');
-    (function run() { if (typeof startApp === 'function') startApp(); else document.addEventListener('DOMContentLoaded', run); })();
-  }).catch(function (e) { TAKP.err('โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'); });
+  run();
+  TAKP.to(5, 20);
+  load('https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js').then(function () {
+    TAKP.to(42, 60);
+    (function start() { if (typeof startApp === 'function') startApp(); else document.addEventListener('DOMContentLoaded', start); })();
+  }).catch(function () { TAKP.err('โหลดระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'); });
 })();
 </script>
 <script>
@@ -299,15 +295,43 @@ const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 
 const thDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + TH_M[+m[2] - 1] + ' ' + (+m[1] + 543) : (s || ''); };
 const shortDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? (+m[3]) + ' ' + TH_M[+m[2] - 1] : s; };
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const ic = n => `<i data-lucide="${n}"></i>`;
-/* ไอคอนที่ใช้ในตารางยาว ๆ เป็น SVG ฝังตรง (ไม่ต้องสแกนแปลงไอคอนซ้ำ ทำให้หน้าลื่นกว่า) */
+/* ไอคอนทั้งหมดเป็น SVG ฝังในหน้าเว็บ (ไม่พึ่งไลบรารีภายนอก จึงแสดงผลได้เสมอ) */
 const SV = {
-  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
-  face: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>'
+  'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  'calendar-days': '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+  'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  'check': '<polyline points="20 6 9 17 4 12"/>',
+  'check-circle-2': '<path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/><path d="m9 12 2 2 4-4"/>',
+  'clipboard-check': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  'eye': '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  'file-spreadsheet': '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+  'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  'layout-dashboard': '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  'menu': '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+  'pencil': '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  'play': '<polygon points="5 3 19 12 5 21 5 3"/>',
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  'save': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  'scan-face': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+  'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  'square': '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>',
+  'switch-camera': '<path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/>',
+  'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+  'user-x': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/>',
+  'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
 };
-const svg = n => `<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SV[n]}</svg>`;
-const icons = () => { try { if (window.lucide) lucide.createIcons(); } catch (e) { /* ignore */ } };
+SV.trash = SV['trash-2']; SV.face = SV['scan-face'];
+const svg = n => `<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV[n] || ''}</svg>`;
+const ic = svg;
+const icons = () => { /* ไอคอนเป็น SVG ฝังตรง ไม่ต้องสแกนแปลงอีก */ };
 const glyph = (code, cls = '') => `<span class="glyph ${code && ST[code] ? ST[code].c : 's0'} ${cls}" title="${code && ST[code] ? ST[code].n : 'ยังไม่เช็ก'}">${code ? esc(code) : '–'}</span>`;
 const initials = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
 
@@ -332,26 +356,8 @@ const confirmBox = (title, text, okText = 'ยืนยัน', danger = false) 
 }).then(r => r.isConfirmed);
 
 /* ---------- เรียก Backend ---------- */
-let pending = 0, loadT = null;
-/* หน้าจอรอ (overlay) จะโผล่เมื่อรอเกิน 0.25 วินาทีเท่านั้น งานเร็ว ๆ จึงไม่กะพริบ */
-function loading(on, txt) {
-  pending = Math.max(0, pending + (on ? 1 : -1));
-  const el = $('#loader'); if (!el) return;
-  if (on && txt) $('#loaderTxt').textContent = txt;
-  if (pending > 0) {
-    if (!el.classList.contains('show') && !loadT) loadT = setTimeout(() => { loadT = null; if (pending > 0) el.classList.add('show'); }, 250);
-  } else { clearTimeout(loadT); loadT = null; el.classList.remove('show'); }
-}
-/* แถบความคืบหน้า % ตอนเปลี่ยนหน้า */
-const NAVP = {
-  t: null, p: 0,
-  show() { const b = $('#navprog'), l = $('#navpct'); if (!b) return; b.style.opacity = 1; b.style.width = this.p + '%'; l.style.display = 'block'; l.textContent = 'กำลังโหลด ' + Math.floor(this.p) + '%'; },
-  start() { clearInterval(this.t); this.p = 6; this.show(); this.t = setInterval(() => { this.p += (92 - this.p) * 0.13; this.show(); }, 110); },
-  done() {
-    clearInterval(this.t); this.p = 100; this.show();
-    setTimeout(() => { if (this.p === 100) { $('#navprog').style.opacity = 0; $('#navpct').style.display = 'none'; setTimeout(() => { if (this.p === 100) $('#navprog').style.width = '0'; }, 300); } }, 260);
-  }
-};
+/* สถานะรอโหลด: จุดเดียว (ตัวเลข % กึ่งกลางหน้าเว็บ) ควบคุมโดย TAKP ในตัวโหลดระบบ */
+function loading(on) { if (window.TAKP) { if (on) TAKP.begin(); else TAKP.end(); } }
 /* โหมดการเชื่อมต่อ: ถ้าเปิดในตัว Apps Script ใช้ google.script.run
    ถ้าโฮสต์ภายนอก (เช่น GitHub Pages) ใช้ fetch ไปยัง URL ของ Web App (กล้องสดใช้งานได้ในโหมดนี้) */
 const inGas = () => !!(window.google && google.script && google.script.run);
@@ -574,7 +580,7 @@ async function go(page, force) {
   }
   stopCam();
   document.body.classList.remove('drawer');
-  NAVP.start();
+  TAKP.begin();
   S.page = page;
   const my = ++S.nav, stale = () => my !== S.nav;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === page));
@@ -587,7 +593,7 @@ async function go(page, force) {
     if (stale()) return;
     $('#view').innerHTML = `<div class="card empty">${ic('alert-triangle')}<h3>โหลดหน้านี้ไม่สำเร็จ</h3><p>${esc(e.message)}</p><button class="btn mt" data-act="go" data-p="${page}">ลองใหม่</button></div>`;
   }
-  if (!stale()) NAVP.done();
+  TAKP.end();
   icons();
 }
 function needSession() {
@@ -895,7 +901,7 @@ async function camFailed(e) {
 }
 const photoBtn = () => `<label class="btn soft" style="cursor:pointer">${ic('camera')} ถ่ายภาพด้วยกล้องเครื่อง<input type="file" accept="image/*" capture="user" id="photoIn" hidden data-ch="photoIn"></label>`;
 async function photoDetect(file) {
-  MP.fn = p => { const e = $('#loaderTxt'); if (e) e.textContent = 'กำลังโหลดโมเดลตรวจจับใบหน้า ' + p + '%'; };
+  MP.fn = p => TAKP.set(p);
   await ensureModels(); MP.fn = null;
   const url = URL.createObjectURL(file);
   try {
@@ -1425,60 +1431,49 @@ ACT.hDel = async el => {
   guard('hDel', async () => { await api('attendance.delete', { recordId: r.recordId }); toast('ลบรายการแล้ว'); await searchHistory(true); });
 };
 
-/* ---------- รายงานและส่งออก Excel ---------- */
-const RP = { mode: 'range', from: '', to: '', date: '', month: '', term: '', year: '', grade: '', room: '', subjectId: '', studentId: '', rep: null };
+/* ---------- รายงานและส่งออก Excel (เลือกแค่ ชั้นเรียน + ช่วงวันที่) ---------- */
+const RP = { grade: '', room: '', from: '', to: '' };
 VIEWS.reports = async function (stale) {
-  if (!S.students) await loadStudents(true);
-  if (stale()) return;
-  const m = S.meta;
-  if (!RP.from) { const d = new Date(); d.setDate(d.getDate() - 30); RP.from = isoOf(d); RP.to = m.today; RP.date = m.today; RP.month = m.today.slice(0, 7); RP.term = m.settings.currentTerm; RP.year = m.settings.currentYear; }
-  $('#view').innerHTML = `<section class="card"><h2>เลือกข้อมูลรายงาน</h2>
+  const m = S.meta, grades = gradeList();
+  if (!grades.length) return needSession();
+  if (!RP.from) { const d = new Date(); d.setDate(d.getDate() - 30); RP.from = isoOf(d); RP.to = m.today; }
+  if (!grades.includes(RP.grade)) RP.grade = (S.pick && grades.includes(S.pick.grade)) ? S.pick.grade : grades[0];
+  if (!roomList(RP.grade).includes(RP.room)) RP.room = (S.pick && S.pick.grade === RP.grade && roomList(RP.grade).includes(S.pick.room)) ? S.pick.room : (roomList(RP.grade)[0] || '');
+  $('#view').innerHTML = `<section class="card"><h2>ส่งออกรายงานการเข้าเรียน</h2>
     <div class="form-grid">
-      <div class="field"><label>ช่วงข้อมูล</label><select class="inp" id="rMode" data-ch="rMode">${optHtml([{ v: 'date', l: 'รายวัน' }, { v: 'range', l: 'ช่วงวันที่' }, { v: 'month', l: 'รายเดือน' }, { v: 'term', l: 'รายภาคเรียน' }, { v: 'year', l: 'รายปีการศึกษา' }], RP.mode)}</select></div>
-      <div id="rDyn" style="display:contents"></div>
-      <div class="field"><label>ชั้น</label><select class="inp" id="rG" data-ch="rClass">${optHtml(gradeList(), RP.grade, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>ห้อง</label><select class="inp" id="rR" data-ch="rClass">${optHtml(roomList(RP.grade), RP.room, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>รายวิชา</label><select class="inp" id="rS">${optHtml(m.subjects.map(x => ({ v: x.subjectId, l: x.code + ' ' + x.name })), RP.subjectId, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>รายบุคคล</label><select class="inp" id="rStu"></select></div>
+      <div class="field"><label>ชั้นเรียน</label><select class="inp" id="rG" data-ch="rClass">${optHtml(grades, RP.grade)}</select></div>
+      <div class="field"><label>ห้อง</label><select class="inp" id="rR" data-ch="rClass">${optHtml(roomList(RP.grade), RP.room)}</select></div>
+      <div class="field"><label>ตั้งแต่วันที่</label><input class="inp" type="date" id="rFrom" value="${esc(RP.from)}"></div>
+      <div class="field"><label>ถึงวันที่</label><input class="inp" type="date" id="rTo" value="${esc(RP.to)}"></div>
     </div>
-    <div class="row mt"><button class="btn" data-act="rPreview">${ic('eye')} ดูตัวอย่างรายงาน</button><button class="btn ok" data-act="rExport">${ic('file-spreadsheet')} ส่งออก Excel (.xlsx)</button></div></section>
+    <div class="row mt"><button class="btn" data-act="rPreview">${ic('eye')} ดูตัวอย่างรายงาน</button><button class="btn ok" data-act="rExport">${ic('file-spreadsheet')} ส่งออก Excel (.xlsx)</button></div>
+    <p class="xs mut mt-s">ไฟล์ Excel: แถวละ 1 คน · คอลัมน์ = วันที่เช็กชื่อในช่วงที่เลือก (1 ป ล ข) · สรุปจำนวน รวม ร้อยละ และหมายเหตุ (เช่น กิจกรรมโรงเรียน)</p></section>
   <div id="rOut"></div>`;
-  renderRDyn(); renderRStu();
 };
-function renderRDyn() {
-  const t = (id, l, type, v, extra) => `<div class="field"><label>${l}</label><input class="inp" type="${type}" id="${id}" value="${esc(v)}" ${extra || ''}></div>`;
-  const mo = RP.mode;
-  $('#rDyn').innerHTML = mo === 'date' ? t('rDate', 'วันที่', 'date', RP.date) :
-    mo === 'range' ? t('rFrom', 'ตั้งแต่วันที่', 'date', RP.from) + t('rTo', 'ถึงวันที่', 'date', RP.to) :
-    mo === 'month' ? t('rMonth', 'เดือน', 'month', RP.month) :
-    mo === 'term' ? `<div class="field"><label>ภาคเรียน</label><select class="inp" id="rTerm">${optHtml(['1', '2', '3'], RP.term)}</select></div>` + t('rYear', 'ปีการศึกษา (พ.ศ.)', 'text', RP.year, 'maxlength="4" inputmode="numeric"') :
-    t('rYear', 'ปีการศึกษา (พ.ศ.)', 'text', RP.year, 'maxlength="4" inputmode="numeric"');
-}
-function renderRStu() {
-  const list = S.students.filter(s => (!RP.grade || s.grade === RP.grade) && (!RP.room || s.room === RP.room));
-  $('#rStu').innerHTML = `<option value="">ทั้งห้อง/ทุกคน</option>` + list.map(s => `<option value="${esc(s.studentId)}" ${RP.studentId === s.studentId ? 'selected' : ''}>${esc(s.no || '-')}. ${esc(s.name)} (${esc(s.studentId)})</option>`).join('');
-}
-CH.rMode = el => { RP.mode = el.value; renderRDyn(); };
-CH.rClass = el => { RP.grade = $('#rG').value; RP.room = el.id === 'rG' ? '' : $('#rR').value; if (el.id === 'rG') $('#rR').innerHTML = optHtml(roomList(RP.grade), '', 'ทั้งหมด'); RP.studentId = ''; renderRStu(); };
+CH.rClass = el => {
+  RP.grade = $('#rG').value;
+  if (el.id === 'rG') $('#rR').innerHTML = optHtml(roomList(RP.grade), '');
+  RP.room = $('#rR').value;
+};
 function readRP() {
-  const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
-  RP.mode = g('rMode');
-  if (RP.mode === 'date') RP.date = g('rDate'); if (RP.mode === 'range') { RP.from = g('rFrom'); RP.to = g('rTo'); }
-  if (RP.mode === 'month') RP.month = g('rMonth'); if (RP.mode === 'term') RP.term = g('rTerm'); if (RP.mode === 'term' || RP.mode === 'year') RP.year = g('rYear');
-  RP.grade = g('rG'); RP.room = g('rR'); RP.subjectId = g('rS'); RP.studentId = g('rStu');
-  return { mode: RP.mode, date: RP.date, from: RP.from, to: RP.to, month: RP.month, term: RP.term, year: RP.year, grade: RP.grade, room: RP.room, subjectId: RP.subjectId, studentId: RP.studentId };
+  RP.grade = $('#rG').value; RP.room = $('#rR').value; RP.from = $('#rFrom').value; RP.to = $('#rTo').value;
+  return { grade: RP.grade, room: RP.room, from: RP.from, to: RP.to };
 }
+const repCell = c => c === '' ? '<span class="cs s0">–</span>' : `<span class="cs ${ST[c] ? ST[c].c : 's0'}">${esc(c)}</span>`;
 ACT.rPreview = () => guard('rPreview', async () => {
-  const rep = await api('reports.summary', { filter: readRP() }); RP.rep = rep;
+  const rep = await api('reports.summary', { filter: readRP() });
   const T = rep.totals;
   $('#rOut').innerHTML = `<section class="card mt"><h2>${esc(rep.label)}</h2>
     <div class="grid g5 mb"><div class="card flat"><div class="stat"><div><div class="n">${T.students}</div><div class="l">นักเรียน</div></div></div></div><div class="card flat"><div class="stat"><div><div class="n">${T.sessions}</div><div class="l">จำนวนคาบ</div></div></div></div>
       ${[['1', T.present], ['ป', T.sick], ['ล', T.leave], ['ข', T.absent]].map(([k, n]) => `<div class="card flat"><div class="stat">${glyph(k)}<div><div class="n">${n}</div><div class="l">${ST[k].n}</div></div></div></div>`).join('')}
       <div class="card flat"><div class="stat"><div><div class="n">${T.percent}%</div><div class="l">ร้อยละเข้าเรียนรวม</div></div></div></div></div>
-    ${rep.rows.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ชั้น/ห้อง</th><th class="num">คาบ</th><th class="num">1</th><th class="num">ป</th><th class="num">ล</th><th class="num">ข</th><th class="num">ไม่ได้บันทึก</th><th class="num">ร้อยละ</th></tr></thead><tbody>
-    ${rep.rows.map(r => `<tr><td data-l="รหัส">${esc(r.studentId)}</td><td data-l="ชื่อ"><b>${esc(r.name)}</b></td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td><td class="num" data-l="คาบ">${r.total}</td><td class="num" data-l="เข้าเรียน">${r.present}</td><td class="num" data-l="ป่วย">${r.sick}</td><td class="num" data-l="ลา">${r.leave}</td><td class="num" data-l="ขาด">${r.absent}</td><td class="num" data-l="ไม่ได้บันทึก">${r.unmarked}</td>
-    <td class="num" data-l="ร้อยละ"><span class="badge ${r.percent >= 80 ? 'ok' : r.percent >= 60 ? 'warn' : 'bad'}">${r.percent}%</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${ic('file-spreadsheet')}ไม่พบข้อมูลการเข้าเรียนตามเงื่อนไข</div>`}</section>`;
-  icons();
+    ${rep.rows.length && rep.sessions.length ? `<div class="tbl-wrap"><table class="tbl rep"><thead><tr><th>เลขที่</th><th>ชื่อ-นามสกุล</th>
+      ${rep.sessions.map(s => `<th class="num" title="${esc(s.subjectName)}">${esc(shortDate(s.date))}${rep.multiSubject ? `<div class="xs mut" style="font-weight:400">${esc(s.subjectName)}</div>` : ''}</th>`).join('')}
+      <th class="num">1</th><th class="num">ป</th><th class="num">ล</th><th class="num">ข</th><th class="num">รวม</th><th class="num">ร้อยละ</th><th>หมายเหตุ</th></tr></thead><tbody>
+    ${rep.rows.map(r => `<tr><td>${esc(r.no || '-')}</td><td><b>${esc(r.name)}</b></td>${r.cells.map(c => `<td class="num">${repCell(c)}</td>`).join('')}
+      <td class="num">${r.present}</td><td class="num">${r.sick}</td><td class="num">${r.leave}</td><td class="num">${r.absent}</td><td class="num">${r.total}</td>
+      <td class="num"><span class="badge ${r.percent >= 80 ? 'ok' : r.percent >= 60 ? 'warn' : 'bad'}">${r.percent}%</span></td><td class="nt xs">${esc(r.note)}</td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty">${ic('file-spreadsheet')}${rep.rows.length ? 'ไม่พบข้อมูลการเช็กชื่อในช่วงวันที่ที่เลือก' : 'ไม่พบนักเรียนในห้องที่เลือก'}</div>`}</section>`;
 });
 function downloadB64(name, b64) {
   const bin = atob(b64), u8 = new Uint8Array(bin.length);
@@ -1488,7 +1483,7 @@ function downloadB64(name, b64) {
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
 }
 ACT.rExport = () => guard('rExport', async () => {
-  const r = await api('reports.export', { filter: readRP() }, { text: 'กำลังสร้างไฟล์ Excel...' });
+  const r = await api('reports.export', { filter: readRP() });
   downloadB64(r.fileName, r.base64);
   await Swal.fire({ icon: 'success', title: 'สร้างไฟล์ Excel แล้ว', confirmButtonColor: '#3156e0',
     html: `<p>${esc(r.fileName)} (${r.rows} คน)</p><p class="xs mut">หากเบราว์เซอร์ไม่ดาวน์โหลดอัตโนมัติ ${r.driveUrl ? `เจ้าของระบบเปิดสำเนาได้ที่ <a href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Google Drive</a> หรือ ` : ''}ให้กดส่งออกอีกครั้งในเบราว์เซอร์ที่เปิดลิงก์ Web App โดยตรง</p>` });
