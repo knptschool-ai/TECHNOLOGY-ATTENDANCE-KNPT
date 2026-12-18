@@ -262,9 +262,6 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
       document.head.appendChild(s);
     });
   }
-  window.loadChart = function () {
-    return window.__cp || (window.__cp = window.Chart ? Promise.resolve() : load('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').catch(function (e) { window.__cp = null; throw e; }));
-  };
   run();
   TAKP.to(5, 20);
   load('https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js').then(function () {
@@ -336,7 +333,7 @@ const glyph = (code, cls = '') => `<span class="glyph ${code && ST[code] ? ST[co
 const initials = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
 
 const S = {
-  token: null, user: null, meta: null, page: 'dashboard', nav: 0,
+  token: null, user: null, meta: null, page: 'manual', nav: 0,
   session: null, draft: {}, base: {}, sel: new Set(), mFilter: 'all', mQ: '',
   students: null, studentsMeta: null, stF: { q: '', grade: '', room: '', status: '' },
   dashDate: null, charts: {}, hist: { rows: [], total: 0 }, hf: null, pick: null
@@ -510,7 +507,7 @@ async function enter(b) {
   S.session = (ses && pickKey(ses.session) === pickKey(S.pick)) ? ses : null;   // ถ้าไม่ตรงจะโหลดตอนเปิดหน้าเช็กชื่อ
   initDraft();
   buildShell();
-  await go(S.page || 'dashboard', true);
+  await go(S.page || 'manual', true);
   TAKP.done();
   setTimeout(() => loadStudents(false, true).catch(() => { /* โหลดล่วงหน้า ไม่ต้องแจ้ง */ }), 500);
 }
@@ -521,14 +518,12 @@ async function refreshMeta() {
 
 /* ---------- โครงหน้า + การนำทาง ---------- */
 const NAV = [
-  { id: 'dashboard', l: 'แดชบอร์ด', i: 'layout-dashboard' },
   { g: 'เช็กชื่อ' },
   { id: 'scan', l: 'สแกนใบหน้า', i: 'scan-face' },
   { id: 'manual', l: 'เช็กชื่อ Manual', i: 'clipboard-check' },
   { g: 'จัดการข้อมูล' },
   { id: 'students', l: 'นักเรียน', i: 'users' },
   { id: 'register', l: 'ลงทะเบียนใบหน้า', i: 'user-plus' },
-  { id: 'history', l: 'ประวัติการเข้าเรียน', i: 'history' },
   { id: 'reports', l: 'รายงาน / Excel', i: 'file-spreadsheet' },
   { id: 'settings', l: 'ตั้งค่าระบบ', i: 'settings', admin: true }
 ];
@@ -555,10 +550,10 @@ function buildShell() {
       <footer class="credit">© 2026 - Developed by นายพิทักษ์ เนื้อทองสยาม (ครูเบนซ์)</footer>
     </div>
     <nav class="bottom">
-      <button data-act="go" data-p="dashboard" data-nav="dashboard">${ic('layout-dashboard')}<span>หน้าหลัก</span></button>
       <button data-act="go" data-p="scan" data-nav="scan">${ic('scan-face')}<span>สแกน</span></button>
       <button data-act="go" data-p="manual" data-nav="manual">${ic('clipboard-check')}<span>Manual</span></button>
       <button data-act="go" data-p="students" data-nav="students">${ic('users')}<span>นักเรียน</span></button>
+      <button data-act="go" data-p="reports" data-nav="reports">${ic('file-spreadsheet')}<span>รายงาน</span></button>
       <button data-act="drawer">${ic('menu')}<span>เมนู</span></button>
     </nav>
   </div>`;
@@ -603,65 +598,6 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el, e); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el, e); });
 
-/* ---------- แดชบอร์ด ---------- */
-function destroyCharts() { Object.keys(S.charts).forEach(k => { try { S.charts[k].destroy(); } catch (e) { /* ignore */ } delete S.charts[k]; }); }
-VIEWS.dashboard = async function (stale) {
-  loadChart().catch(() => {});                       // เริ่มโหลด Chart.js ขนานไปกับการดึงข้อมูล
-  const key = S.dashDate || 'today', c0 = S.dc && S.dc[key];
-  if (c0) paintDash(c0);                             // แสดงข้อมูลเดิมทันที แล้วอัปเดตเมื่อข้อมูลใหม่มา
-  const d = await api('dashboard.get', { date: S.dashDate || undefined }, c0 ? { silent: true } : undefined);
-  if (stale()) return;
-  S.dashDate = d.date; S.dc = S.dc || {}; S.dc[key] = d; S.dc[d.date] = d;
-  if (!c0 || JSON.stringify(c0) !== JSON.stringify(d)) paintDash(d);
-};
-function paintDash(d) {
-  if (S.page !== 'dashboard') return;
-  const c = d.counts;
-  $('#view').innerHTML = `
-  <section class="hero">
-    <div class="ring" style="--p:${d.percent}"><div><div><b>${d.percent}%</b><small>เข้าเรียน</small></div></div></div>
-    <div class="grow">
-      <h1>สวัสดี ${esc(S.user.displayName)}</h1>
-      <p>${esc(S.meta.settings.schoolName)} · ${thDate(d.date)} · เช็กชื่อแล้ว ${d.marked} รายการ จาก ${d.sessionsToday} คาบ</p>
-      <div class="row mt-s">
-        <button class="btn" style="background:#fff;color:var(--navy-2)" data-act="go" data-p="manual">${ic('clipboard-check')} เช็กชื่อ Manual</button>
-        <button class="btn soft" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button>
-      </div>
-    </div>
-    <div class="field" style="min-width:170px"><label style="color:#d8dcff">ดูข้อมูลวันที่</label><input type="date" class="inp" value="${esc(d.date)}" data-ch="dashDate"></div>
-  </section>
-  <section class="grid g5 mt">
-    <div class="card"><div class="stat"><span class="glyph s0 lg">${ic('users')}</span><div><div class="n">${d.totalStudents}</div><div class="l">นักเรียนทั้งหมด</div></div></div><div class="xs mut mt-s">ลงทะเบียนใบหน้าแล้ว ${d.faceRegistered} คน</div></div>
-    ${[['1', c.present], ['ป', c.sick], ['ล', c.leave], ['ข', c.absent]].map(([k, n]) => `<div class="card"><div class="stat">${glyph(k, 'lg')}<div><div class="n">${n}</div><div class="l">${ST[k].n}</div></div></div></div>`).join('')}
-  </section>
-  <section class="split mt">
-    <div class="card"><h2>แนวโน้มการเข้าเรียน (14 วันล่าสุดที่มีข้อมูล)</h2>${d.trend.labels.length ? '<div class="chartbox"><canvas id="cTrend"></canvas></div>' : `<div class="empty">${ic('history')}ยังไม่มีข้อมูลการเช็กชื่อ</div>`}</div>
-    <div class="card"><h2>สัดส่วนวันที่ ${esc(shortDate(d.date))}</h2>${d.marked ? '<div class="chartbox"><canvas id="cPie"></canvas></div>' : `<div class="empty">${ic('clipboard-check')}วันนี้ยังไม่มีการเช็กชื่อ</div>`}</div>
-  </section>
-  <section class="card mt"><h2>ประวัติการเช็กชื่อล่าสุด</h2>
-    ${d.recent.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>รายวิชา</th><th>ชั้น/ห้อง</th><th>สรุป</th><th></th></tr></thead><tbody>
-    ${d.recent.map(r => `<tr><td data-l="วันที่">${thDate(r.date)}</td><td data-l="รายวิชา">${esc(r.subjectName)}</td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td><td data-l="สรุป"><span class="row" style="gap:6px;justify-content:flex-end">${[['1', r.counts.present], ['ป', r.counts.sick], ['ล', r.counts.leave], ['ข', r.counts.absent]].map(([k, n]) => `<span class="badge ${k === '1' ? 'ok' : k === 'ป' ? 'warn' : k === 'ล' ? 'info' : 'bad'}">${k} ${n}</span>`).join('')}</span></td>
-    <td class="act"><button class="btn soft sm" data-act="openSess" data-date="${esc(r.date)}" data-subj="${esc(r.subjectId)}" data-grade="${esc(r.grade)}" data-room="${esc(r.room)}" data-term="${esc(r.term)}" data-year="${esc(r.year)}">เช็ก/แก้ไข</button></td></tr>`).join('')}
-    </tbody></table></div>` : `<div class="empty">${ic('calendar-days')}ยังไม่มีข้อมูลการเช็กชื่อ</div>`}
-  </section>`;
-  destroyCharts();
-  loadChart().then(() => {
-  if (S.page !== 'dashboard' || !($('#cTrend') || $('#cPie'))) return;
-  destroyCharts();
-  Chart.defaults.font.family = "'Sarabun',sans-serif";
-  if (d.trend.labels.length) S.charts.t = new Chart($('#cTrend'), {
-    type: 'line',
-    data: { labels: d.trend.labels.map(shortDate), datasets: [{ label: 'ร้อยละเข้าเรียน', data: d.trend.values, borderColor: '#3156e0', backgroundColor: 'rgba(138,124,240,.18)', fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#3156e0' }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
-  });
-  if (d.marked) S.charts.p = new Chart($('#cPie'), {
-    type: 'doughnut',
-    data: { labels: ['เข้าเรียน', 'ป่วย', 'ลา', 'ขาด'], datasets: [{ data: [c.present, c.sick, c.leave, c.absent], backgroundColor: ['#0f9d68', '#e8a317', '#2f6fdc', '#d63c47'], borderWidth: 0 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
-  });
-  }).catch(() => { /* โหลดกราฟไม่สำเร็จ: ข้อมูลตัวเลขยังใช้ได้ */ });
-}
-CH.dashDate = el => { if (el.value) { S.dashDate = el.value; go('dashboard', true); } };
 /* ---------- เลือก วันที่ + วิชา + ชั้น/ห้อง บนหน้าเช็กชื่อได้เลย (ไม่ต้องเปิดคาบ) ---------- */
 const pickKey = o => [o.date, o.subjectId, o.grade, o.room, o.term, o.year].join('|');
 function readPickStore() { try { return JSON.parse(store.get('tak_pick') || 'null') || {}; } catch (e) { return {}; } }
@@ -713,11 +649,6 @@ async function applyPick(fromGrade) {
 }
 CH.pick = () => applyPick(false);
 CH.pickGrade = () => applyPick(true);
-ACT.openSess = el => {
-  const d = el.dataset;
-  S.pick = Object.assign({}, S.pick, { date: d.date, subjectId: d.subj, grade: d.grade, room: d.room, term: d.term, year: d.year });
-  savePick(); go('manual');
-};
 
 /* =====================================================================
    ส่วนที่ 2/3: เช็กชื่อ Manual · สแกนใบหน้า · ลงทะเบียนใบหน้า
@@ -750,7 +681,7 @@ VIEWS.manual = async function (stale) {
     <button class="btn ghost sm" data-act="go" data-p="scan">${ic('scan-face')} สแกนใบหน้า</button></div></section>
   <section class="card">
     <div class="toolbar">
-      <div class="search">${ic('search')}<input class="inp" id="mQ" placeholder="ค้นหาชื่อหรือรหัสนักเรียน" value="${esc(S.mQ)}" data-in="mQ"></div>
+      <div class="search">${ic('search')}<input class="inp" id="mQ" placeholder="ค้นหาชื่อนักเรียน" value="${esc(S.mQ)}" data-in="mQ"></div>
       <div class="field"><label>กรองสถานะ</label><select class="inp" id="mF" data-ch="mF">
         ${[['all', 'ทั้งหมด'], ['none', 'ยังไม่เช็ก'], ['1', '1 เข้าเรียน'], ['ป', 'ป ป่วย'], ['ล', 'ล ลา'], ['ข', 'ข ขาด']].map(([v, l]) => `<option value="${v}" ${S.mFilter === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
@@ -777,7 +708,7 @@ function visibleStudents() {
     const d = S.draft[s.studentId];
     if (S.mFilter === 'none' && d.status) return false;
     if (S.mFilter !== 'all' && S.mFilter !== 'none' && d.status !== S.mFilter) return false;
-    return !q || (s.name + ' ' + s.studentId).toLowerCase().includes(q);
+    return !q || s.name.toLowerCase().includes(q);
   });
 }
 function rowHtml(s) {
@@ -786,7 +717,7 @@ function rowHtml(s) {
       <input type="checkbox" class="chk" data-ch="selOne" data-id="${id}" ${on ? 'checked' : ''} aria-label="เลือก ${esc(s.name)}">
       ${glyph(d.status)}
       <div style="min-width:0"><div class="b" style="overflow:hidden;text-overflow:ellipsis">${s.no ? esc(s.no) + '. ' : ''}${esc(s.name)}${s.extra ? ' <span class="badge gray">ไม่อยู่ในรายชื่อปัจจุบัน</span>' : ''}</div>
-        <div class="xs mut">${id}${s.faceRegistered ? ' · <span style="color:var(--ok)">ลงทะเบียนใบหน้าแล้ว</span>' : ''}${d.duty ? ' · <span class="badge info">กิจกรรมโรงเรียน</span>' : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
+        <div class="xs mut">${s.faceRegistered ? '<span style="color:var(--ok)">ลงทะเบียนใบหน้าแล้ว</span>' : ''}${s.faceRegistered && (d.duty || d.note) ? ' · ' : ''}${d.duty ? ' · <span class="badge info">กิจกรรมโรงเรียน</span>' : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
       <div class="seg">${CODES.map(k => `<button class="segb ${ST[k].c} ${d.status === k ? 'on' : ''}" data-act="setSt" data-id="${id}" data-st="${k}" title="${ST[k].n}" aria-label="${ST[k].n}" aria-pressed="${d.status === k}">${k}</button>`).join('')}
         <button class="btn ghost ic sm" style="width:42px;min-height:42px" data-act="noteEdit" data-id="${id}" title="หมายเหตุ / กิจกรรมโรงเรียน" aria-label="หมายเหตุ">${svg('pencil')}</button></div></div>`;
 }
@@ -1160,7 +1091,7 @@ VIEWS.register = async function (stale) {
       <div class="toolbar">
         <div class="field"><label>ชั้น</label><select class="inp" id="rgGrade" data-ch="rgFilter"><option value="">ทั้งหมด</option>${grades.map(g => `<option ${RG.grade === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
         <div class="field"><label>ห้อง</label><select class="inp" id="rgRoom" data-ch="rgFilter"><option value="">ทั้งหมด</option>${Array.from(new Set(S.meta.classes.filter(c => !RG.grade || c.grade === RG.grade).map(c => c.room))).map(r => `<option ${RG.room === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
-        <div class="search">${ic('search')}<input class="inp" id="rgQ" placeholder="ค้นหาชื่อ/รหัส" value="${esc(RG.q)}" data-in="rgQ"></div>
+        <div class="search">${ic('search')}<input class="inp" id="rgQ" placeholder="ค้นหาชื่อ" value="${esc(RG.q)}" data-in="rgQ"></div>
       </div>
       <div class="field mt-s"><select class="inp" id="rgStu" size="6" style="height:auto" data-ch="rgPick" aria-label="รายชื่อนักเรียน"></select></div>
       <div id="rgInfo" class="mt-s"></div>
@@ -1188,17 +1119,17 @@ VIEWS.register = async function (stale) {
 };
 function rgFiltered() {
   const q = RG.q.trim().toLowerCase();
-  return S.students.filter(s => s.status === 'active' && (!RG.grade || s.grade === RG.grade) && (!RG.room || s.room === RG.room) && (!q || (s.name + ' ' + s.studentId).toLowerCase().includes(q)));
+  return S.students.filter(s => s.status === 'active' && (!RG.grade || s.grade === RG.grade) && (!RG.room || s.room === RG.room) && (!q || s.name.toLowerCase().includes(q)));
 }
 function renderRgList() {
   const el = $('#rgStu'); if (!el) return;
   const list = rgFiltered();
-  el.innerHTML = list.map(s => `<option value="${esc(s.studentId)}" ${s.studentId === RG.studentId ? 'selected' : ''}>${esc(s.grade)}/${esc(s.room)} เลขที่ ${esc(s.no || '-')} · ${esc(s.name)} (${esc(s.studentId)})${s.faceRegistered ? ' ✓ ลงทะเบียนแล้ว' : ''}</option>`).join('') || '<option disabled>ไม่พบนักเรียน</option>';
+  el.innerHTML = list.map(s => `<option value="${esc(s.studentId)}" ${s.studentId === RG.studentId ? 'selected' : ''}>${esc(s.grade)}/${esc(s.room)} เลขที่ ${esc(s.no || '-')} · ${esc(s.name)}${s.faceRegistered ? ' ✓ ลงทะเบียนแล้ว' : ''}</option>`).join('') || '<option disabled>ไม่พบนักเรียน</option>';
   renderRgInfo();
 }
 function renderRgInfo() {
   const s = S.students.find(x => x.studentId === RG.studentId), el = $('#rgInfo'); if (!el) return;
-  el.innerHTML = s ? `<div class="row card flat" style="padding:12px"><div class="avatar">${initials(s.name)}</div><div class="grow"><div class="b">${esc(s.name)}</div><div class="xs mut">${esc(s.studentId)} · ${esc(s.grade)}/${esc(s.room)}</div></div>
+  el.innerHTML = s ? `<div class="row card flat" style="padding:12px"><div class="avatar">${initials(s.name)}</div><div class="grow"><div class="b">${esc(s.name)}</div><div class="xs mut">${esc(s.grade)}/${esc(s.room)}${s.no ? ' · เลขที่ ' + esc(s.no) : ''}</div></div>
     ${s.faceRegistered ? `<span class="badge ok">ลงทะเบียนแล้ว ${s.faceSamples} ตัวอย่าง</span><button class="btn danger sm" data-act="rgDelete">${ic('trash-2')} ลบข้อมูลใบหน้า</button>` : '<span class="badge gray">ยังไม่ลงทะเบียน</span>'}</div>` : '<p class="xs mut">เลือกนักเรียนจากรายการด้านบน</p>';
   icons();
 }
@@ -1253,7 +1184,7 @@ ACT.rgSave = () => guard('rgSave', async () => {
   const body = { studentId: RG.studentId, descriptors: RG.samples, consent: true, consentBy: $('#rgBy').value.trim() };
   let r = await api('face.register', body, { text: 'กำลังบันทึกข้อมูลใบหน้า...' });
   if (r.needsConfirm) {
-    const ok = await confirmBox('ใบหน้านี้คล้ายนักเรียนอีกคน', `คล้ายกับ <b>${esc(r.conflict.name)}</b> (${esc(r.conflict.studentId)}) มาก อาจลงทะเบียนผิดคน ต้องการบันทึกต่อหรือไม่?`, 'บันทึกต่อ', true);
+    const ok = await confirmBox('ใบหน้านี้คล้ายนักเรียนอีกคน', `คล้ายกับ <b>${esc(r.conflict.name)}</b> มาก อาจลงทะเบียนผิดคน ต้องการบันทึกต่อหรือไม่?`, 'บันทึกต่อ', true);
     if (!ok) return;
     r = await api('face.register', Object.assign({ force: true }, body), { text: 'กำลังบันทึกข้อมูลใบหน้า...' });
   }
@@ -1287,29 +1218,29 @@ VIEWS.students = async function (stale) {
   const admin = S.user.role === 'admin', f = S.stF;
   $('#view').innerHTML = `<section class="card">
     <div class="row sp mb"><div><h2>รายชื่อนักเรียน</h2><p class="sm mut" id="stMeta"></p></div>
-      <div class="row"><button class="btn" data-act="stuAdd">${ic('user-plus')} เพิ่มนักเรียน</button>${admin ? `<button class="btn soft" data-act="stuImport">${ic('upload')} นำเข้าจาก Google Sheets</button>` : ''}</div></div>
+      <div class="row"><button class="btn" data-act="stuAdd">${ic('user-plus')} เพิ่มนักเรียน</button><button class="btn soft" data-act="stuBulk">${ic('upload')} เพิ่มหลายชื่อ (วางจาก Excel)</button></div></div>
     <div class="toolbar">
-      <div class="search">${ic('search')}<input class="inp" placeholder="ค้นหาชื่อหรือรหัส" value="${esc(f.q)}" data-in="stQ"></div>
+      <div class="search">${ic('search')}<input class="inp" placeholder="ค้นหาชื่อนักเรียน" value="${esc(f.q)}" data-in="stQ"></div>
       <div class="field"><label>ชั้น</label><select class="inp" id="stG" data-ch="stF">${optHtml(gradeList(), f.grade, 'ทั้งหมด')}</select></div>
       <div class="field"><label>ห้อง</label><select class="inp" id="stR" data-ch="stF">${optHtml(roomList(f.grade), f.room, 'ทั้งหมด')}</select></div>
       <div class="field"><label>สถานะ</label><select class="inp" id="stS" data-ch="stF">${optHtml([{ v: 'active', l: 'ใช้งาน' }, { v: 'inactive', l: 'พักการใช้งาน' }], f.status, 'ทั้งหมด')}</select></div>
     </div>
-    <div class="tbl-wrap mt-s"><table class="tbl stack"><thead><tr><th class="num">เลขที่</th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>ชั้น/ห้อง</th><th>ใบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody id="stBody"></tbody></table></div></section>`;
+    <div class="tbl-wrap mt-s"><table class="tbl stack"><thead><tr><th class="num">เลขที่</th><th>ชื่อ-นามสกุล</th><th>ชั้น/ห้อง</th><th>ใบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody id="stBody"></tbody></table></div></section>`;
   renderStudents();
   if (had) loadStudents(true, true).then(() => { if (!stale() && S.page === 'students') renderStudents(); }).catch(() => { });
 };
 function renderStudents() {
   const f = S.stF, q = f.q.trim().toLowerCase(), admin = S.user.role === 'admin';
-  const list = S.students.filter(s => (!f.grade || s.grade === f.grade) && (!f.room || s.room === f.room) && (!f.status || s.status === f.status) && (!q || (s.name + ' ' + s.studentId).toLowerCase().includes(q)));
+  const list = S.students.filter(s => (!f.grade || s.grade === f.grade) && (!f.room || s.room === f.room) && (!f.status || s.status === f.status) && (!q || s.name.toLowerCase().includes(q)));
   $('#stMeta').textContent = `แสดง ${list.length} จาก ${S.studentsMeta.total} คน · ลงทะเบียนใบหน้าแล้ว ${S.studentsMeta.face} คน`;
   $('#stBody').innerHTML = list.length ? list.slice(0, S.stLimit).map(s => `<tr>
-    <td class="num" data-l="เลขที่">${esc(s.no || '-')}</td><td data-l="รหัส">${esc(s.studentId)}</td><td data-l="ชื่อ"><b>${esc(s.name)}</b></td><td data-l="ชั้น/ห้อง">${esc(s.grade)}/${esc(s.room)}</td>
+    <td class="num" data-l="เลขที่">${esc(s.no || '-')}</td><td data-l="ชื่อ"><b>${esc(s.name)}</b></td><td data-l="ชั้น/ห้อง">${esc(s.grade)}/${esc(s.room)}</td>
     <td data-l="ใบหน้า">${s.faceRegistered ? `<span class="badge ok">ลงทะเบียนแล้ว (${s.faceSamples})</span>` : s.consent ? '<span class="badge warn">ยินยอมแล้ว</span>' : '<span class="badge gray">ยังไม่ลงทะเบียน</span>'}</td>
     <td data-l="สถานะ">${s.status === 'active' ? '<span class="badge ok">ใช้งาน</span>' : '<span class="badge gray">พักการใช้งาน</span>'}</td>
     <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="stuFace" data-id="${esc(s.studentId)}" title="ลงทะเบียนใบหน้า" aria-label="ลงทะเบียนใบหน้า">${svg('face')}</button>
       <button class="btn ghost ic sm" data-act="stuEdit" data-id="${esc(s.studentId)}" title="แก้ไข" aria-label="แก้ไข">${svg('pencil')}</button>
-      ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="stuDel" data-id="${esc(s.studentId)}" title="ลบ" aria-label="ลบ">${svg('trash')}</button>` : ''}</div></td></tr>`).join('') + (list.length > S.stLimit ? `<tr><td colspan="7" class="tc"><button class="btn ghost sm" data-act="stMore">แสดงเพิ่ม (${S.stLimit}/${list.length})</button></td></tr>` : '')
-    : `<tr><td colspan="7"><div class="empty">${ic('users')}ไม่พบนักเรียน</div></td></tr>`;
+      ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="stuDel" data-id="${esc(s.studentId)}" title="ลบ" aria-label="ลบ">${svg('trash')}</button>` : ''}</div></td></tr>`).join('') + (list.length > S.stLimit ? `<tr><td colspan="6" class="tc"><button class="btn ghost sm" data-act="stMore">แสดงเพิ่ม (${S.stLimit}/${list.length})</button></td></tr>` : '')
+    : `<tr><td colspan="6"><div class="empty">${ic('users')}ไม่พบนักเรียน</div></td></tr>`;
   icons();
 }
 ACT.stMore = () => { S.stLimit += 200; renderStudents(); };
@@ -1319,15 +1250,14 @@ async function studentForm(s) {
   const isNew = !s;
   const extra = `<datalist id="dlG">${gradeList().map(g => `<option value="${esc(g)}">`).join('')}</datalist><datalist id="dlR">${roomList('').map(g => `<option value="${esc(g)}">`).join('')}</datalist>`;
   const v = await formModal(isNew ? 'เพิ่มนักเรียน' : 'แก้ไขนักเรียน', [
-    { k: 'studentId', label: 'รหัสนักเรียน', req: true, dis: !isNew, max: 30 },
     { k: 'name', label: 'ชื่อ-นามสกุล', req: true },
     { k: 'grade', label: 'ชั้น (เช่น ม.4)', req: true, list: 'dlG', max: 30 },
     { k: 'room', label: 'ห้อง (เช่น 1)', req: true, list: 'dlR', max: 30 },
     { k: 'no', label: 'เลขที่', type: 'number', max: 4 },
     { k: 'status', label: 'สถานะ', type: 'select', options: [{ v: 'active', l: 'ใช้งาน' }, { v: 'inactive', l: 'พักการใช้งาน' }] }
-  ], s ? { studentId: s.studentId, name: s.name, grade: s.grade, room: s.room, no: s.no, status: s.status } : { status: 'active' }, { extra });
+  ], s ? { name: s.name, grade: s.grade, room: s.room, no: s.no, status: s.status } : { status: 'active' }, { extra });
   if (!v) return;
-  if (!isNew) v.studentId = s.studentId;
+  if (!isNew) v.studentId = s.studentId;       // รหัสภายในระบบ (ไม่แสดงให้ผู้ใช้เห็น)
   guard('stuSave', async () => {
     const r = await api('students.save', Object.assign({ isNew }, v));
     S.students = r.students; S.studentsMeta = r.meta; await refreshMeta();
@@ -1340,95 +1270,49 @@ ACT.stuEdit = el => studentForm(S.students.find(s => s.studentId === el.dataset.
 ACT.stuFace = el => { RG.studentId = el.dataset.id; const s = S.students.find(x => x.studentId === RG.studentId); RG.grade = s ? s.grade : ''; RG.room = s ? s.room : ''; go('register'); };
 ACT.stuDel = async el => {
   const s = S.students.find(x => x.studentId === el.dataset.id);
-  if (!(await confirmBox('ลบนักเรียน?', `ลบ <b>${esc(s.name)}</b> (${esc(s.studentId)}) และข้อมูลใบหน้า<br><span class="xs">ประวัติการเข้าเรียนเดิมยังเก็บไว้ หากต้องการเพียงหยุดใช้งานให้แก้สถานะเป็น “พักการใช้งาน”</span>`, 'ลบนักเรียน', true))) return;
+  if (!(await confirmBox('ลบนักเรียน?', `ลบ <b>${esc(s.name)}</b> และข้อมูลใบหน้า<br><span class="xs">ประวัติการเข้าเรียนเดิมยังเก็บไว้ หากต้องการเพียงหยุดใช้งานให้แก้สถานะเป็น “พักการใช้งาน”</span>`, 'ลบนักเรียน', true))) return;
   guard('stuDel', async () => { const r = await api('students.delete', { studentId: s.studentId }); S.students = r.students; S.studentsMeta = r.meta; renderStudents(); toast('ลบนักเรียนแล้ว'); });
 };
-ACT.stuImport = async () => {
-  const v = await formModal('นำเข้านักเรียนจาก Google Sheets', [
-    { k: 'source', label: 'ลิงก์หรือรหัสไฟล์ Google Sheets', req: true, max: 300, ph: 'https://docs.google.com/spreadsheets/d/...' },
-    { k: 'sheetName', label: 'ชื่อชีต (เว้นว่าง = ชีตแรก)', max: 100 },
-    { k: 'updateExisting', label: 'อัปเดตข้อมูลนักเรียนที่มีรหัสซ้ำกับในระบบ', type: 'checkbox' }
-  ], { updateExisting: true }, { ok: 'นำเข้า', extra: '<p class="xs mut">แถวแรกต้องเป็นหัวตาราง: <b>รหัสนักเรียน</b>, <b>ชื่อ-นามสกุล</b> (หรือ ชื่อ + นามสกุล), <b>ชั้น</b>, <b>ห้อง</b>, <b>เลขที่</b> · เจ้าของระบบต้องมีสิทธิ์เข้าถึงไฟล์นั้น</p>' });
-  if (!v) return;
-  guard('stuImport', async () => {
-    const r = await api('students.import', v, { text: 'กำลังนำเข้าข้อมูล...' });
-    S.students = r.list.students; S.studentsMeta = r.list.meta; await refreshMeta();
-    await Swal.fire({ icon: r.errorCount ? 'warning' : 'success', title: 'นำเข้าเสร็จสิ้น', confirmButtonColor: '#3156e0',
-      html: `<p>เพิ่มใหม่ <b>${r.added}</b> · อัปเดต <b>${r.updated}</b> · ข้าม <b>${r.skipped}</b> · ผิดพลาด <b>${r.errorCount}</b></p>${r.errors.length ? `<div class="xs" style="text-align:left;max-height:160px;overflow:auto;margin-top:8px">${r.errors.map(esc).join('<br>')}</div>` : ''}` });
-    renderStudents();
-  });
-};
-
-/* ---------- ประวัติการเข้าเรียน ---------- */
-VIEWS.history = async function (stale) {
-  const m = S.meta;
-  if (!S.hf) { const d = new Date(); d.setDate(d.getDate() - 7); S.hf = { from: isoOf(d), to: m.today, grade: '', room: '', subjectId: '', status: '', q: '' }; }
-  const f = S.hf;
-  $('#view').innerHTML = `<section class="card"><h2>ค้นหาประวัติการเข้าเรียน</h2>
-    <div class="form-grid">
-      <div class="field"><label>ตั้งแต่วันที่</label><input class="inp" type="date" id="hFrom" value="${esc(f.from)}"></div>
-      <div class="field"><label>ถึงวันที่</label><input class="inp" type="date" id="hTo" value="${esc(f.to)}"></div>
-      <div class="field"><label>ชั้น</label><select class="inp" id="hG" data-ch="hGrade">${optHtml(gradeList(), f.grade, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>ห้อง</label><select class="inp" id="hR">${optHtml(roomList(f.grade), f.room, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>รายวิชา</label><select class="inp" id="hS">${optHtml(m.subjects.map(x => ({ v: x.subjectId, l: x.code + ' ' + x.name })), f.subjectId, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>สถานะ</label><select class="inp" id="hT">${optHtml(CODES.map(k => ({ v: k, l: k + ' ' + ST[k].n })), f.status, 'ทั้งหมด')}</select></div>
-      <div class="field"><label>ชื่อ/รหัส</label><input class="inp" id="hQ" value="${esc(f.q)}" placeholder="ค้นหา"></div>
-      <button class="btn" data-act="hSearch">${ic('search')} ค้นหา</button>
-    </div></section>
-  <section class="card mt"><div class="row sp mb"><h2 id="hCount">ผลการค้นหา</h2></div><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>วันที่</th><th>นักเรียน</th><th>ชั้น/ห้อง</th><th class="num">สถานะ</th><th>วิธี/เวลา</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
-  <div class="tc mt" id="hMore"></div></section>`;
-  await searchHistory(true);
-};
-CH.hGrade = () => { $('#hR').innerHTML = optHtml(roomList($('#hG').value), '', 'ทั้งหมด'); };
-ACT.hSearch = () => guard('hSearch', () => searchHistory(true));
-async function searchHistory(reset) {
-  if (reset) {
-    S.hf = { from: $('#hFrom').value, to: $('#hTo').value, grade: $('#hG').value, room: $('#hR').value, subjectId: $('#hS').value, status: $('#hT').value, q: $('#hQ').value.trim() };
-    S.hist = { rows: [], total: 0 };
-  }
-  const r = await api('attendance.history', Object.assign({ limit: 100, offset: S.hist.rows.length }, S.hf));
-  S.hist.rows = S.hist.rows.concat(r.rows); S.hist.total = r.total;
-  renderHistory();
-}
-function renderHistory() {
-  const admin = S.user.role === 'admin', rows = S.hist.rows;
-  $('#hCount').textContent = `ผลการค้นหา ${S.hist.total} รายการ`;
-  $('#hBody').innerHTML = rows.length ? rows.map((r, i) => `<tr>
-    <td data-l="วันที่">${thDate(r.date)}</td><td data-l="นักเรียน"><b>${esc(r.name)}</b><div class="xs mut">${esc(r.studentId)} · ${esc(r.subjectName)}</div></td><td data-l="ชั้น/ห้อง">${esc(r.grade)}/${esc(r.room)}</td>
-    <td class="num" data-l="สถานะ">${glyph(r.status)}</td>
-    <td data-l="วิธี/เวลา">${r.method === 'face' ? '<span class="badge info">สแกนใบหน้า</span>' : '<span class="badge gray">ครูเช็ก</span>'} <span class="xs mut">${esc(r.time)}</span></td>
-    <td data-l="หมายเหตุ">${r.duty ? '<span class="badge info">กิจกรรมโรงเรียน</span> ' : ''}${esc(r.note)}</td>
-    <td class="act"><div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost ic sm" data-act="hEdit" data-i="${i}" title="แก้ไขสถานะ" aria-label="แก้ไข">${ic('pencil')}</button>
-      ${admin ? `<button class="btn ghost ic sm" style="color:var(--bad)" data-act="hDel" data-i="${i}" title="ลบรายการ" aria-label="ลบ">${ic('trash-2')}</button>` : ''}</div></td></tr>`).join('')
-    : `<tr><td colspan="7"><div class="empty">${ic('history')}ไม่พบข้อมูลตามเงื่อนไข</div></td></tr>`;
-  $('#hMore').innerHTML = rows.length < S.hist.total ? `<button class="btn ghost" data-act="hMore">โหลดเพิ่ม (${rows.length}/${S.hist.total})</button>` : '';
-  icons();
-}
-ACT.hMore = () => guard('hMore', () => searchHistory(false));
-ACT.hEdit = async el => {
-  const r = S.hist.rows[+el.dataset.i]; let st = r.status;
+ACT.stuBulk = async () => {
+  const p0 = S.pick || {}, f = S.stF || {};
+  const dg = f.grade || p0.grade || gradeList()[0] || '', dr = f.room || p0.room || roomList(dg)[0] || '';
+  const stat = r => `<p class="mb">เพิ่มใหม่ <b>${r.counts.added}</b> · อัปเดตชื่อ <b>${r.counts.updated}</b> · ข้าม <b>${r.counts.skipped}</b>${r.errorCount ? ` · ผิดรูปแบบ <b style="color:var(--bad)">${r.errorCount}</b>` : ''}</p>`;
   const res = await Swal.fire({
-    title: 'แก้ไขสถานะย้อนหลัง', width: 520, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#3156e0', reverseButtons: true,
-    html: `<div class="swal-form"><div><b>${esc(r.name)}</b><div class="xs mut">${thDate(r.date)} · ${esc(r.subjectName)} · ${esc(r.grade)}/${esc(r.room)}</div></div>
-      <div class="statusrow" id="hbtns">${CODES.map(k => `<button type="button" class="segb ${ST[k].c} ${st === k ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
-      <div class="field"><label for="hNote">หมายเหตุ</label><textarea class="inp" id="hNote" maxlength="200">${esc(r.note)}</textarea></div>
-      <label class="row" style="gap:8px"><input type="checkbox" class="chk" id="hDuty" ${r.duty ? 'checked' : ''}><span>เข้าร่วมกิจกรรมโรงเรียน / ปฏิบัติหน้าที่แทนโรงเรียน</span></label></div>`,
-    didOpen: () => { $$('#hbtns .segb').forEach(b => b.onclick = () => { st = b.dataset.k; $$('#hbtns .segb').forEach(x => x.classList.toggle('on', x === b)); }); },
-    preConfirm: () => ({ note: $('#hNote').value.trim(), duty: $('#hDuty').checked })
+    title: 'เพิ่มนักเรียนหลายคน', width: 680, showCancelButton: true, showDenyButton: true, reverseButtons: true, focusConfirm: false,
+    confirmButtonText: 'นำเข้ารายชื่อ', denyButtonText: 'ตรวจสอบก่อน', cancelButtonText: 'ปิด', confirmButtonColor: '#3156e0', denyButtonColor: '#66709a',
+    html: `<div class="swal-form"><datalist id="dlG2">${gradeList().map(g => `<option value="${esc(g)}">`).join('')}</datalist><datalist id="dlR2">${roomList('').map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+      <div class="form-grid"><div class="field"><label>ชั้น (เช่น ม.4)</label><input class="inp" id="bkG" list="dlG2" value="${esc(dg)}" maxlength="30"></div>
+      <div class="field"><label>ห้อง (เช่น 1)</label><input class="inp" id="bkR" list="dlR2" value="${esc(dr)}" maxlength="30"></div></div>
+      <div class="field"><label>รายชื่อ (วางจาก Excel ได้ทีเดียว)</label><textarea class="inp" id="bkT" rows="9" style="font-size:.95rem" placeholder="1\tนายสมชาย ใจดี&#10;2\tนางสาวสมหญิง รักเรียน&#10;3\tเด็กชายมานะ ตั้งใจ"></textarea></div>
+      <label class="row" style="gap:8px"><input type="checkbox" class="chk" id="bkU" checked><span>ถ้าเลขที่ซ้ำกับที่มีอยู่ ให้อัปเดตชื่อ</span></label>
+      <div class="xs mut" style="line-height:1.7"><b>รูปแบบที่รองรับ:</b> คัดลอกคอลัมน์ “เลขที่ | ชื่อ-สกุล” จาก Excel มาวาง · หรือพิมพ์บรรทัดละคน เช่น <code>1 นายสมชาย ใจดี</code>, <code>2. นางสาวสมหญิง รักเรียน</code> · หรือใส่เฉพาะชื่อ ระบบเรียงเลขที่ต่อจากเดิมให้</div>
+      <div id="bkPrev" class="xs"></div></div>`,
+    preDeny: async () => {
+      const v = readBulk(); if (!v) return false;
+      try {
+        const r = await api('students.bulkPreview', v, { silent: true });
+        const act = { add: '<span class="badge ok">เพิ่ม</span>', update: '<span class="badge info">อัปเดตชื่อ</span>', skip: '<span class="badge gray">ข้าม</span>' };
+        $('#bkPrev').innerHTML = stat(r) + `<div style="max-height:170px;overflow:auto;text-align:left"><table class="tbl" style="min-width:0"><tbody>${r.plan.slice(0, 60).map(x => `<tr><td class="num">${esc(x.no)}</td><td>${esc(x.name)}</td><td>${act[x.action]}</td></tr>`).join('')}</tbody></table>${r.plan.length > 60 ? `<div class="mut">… และอีก ${r.plan.length - 60} รายการ</div>` : ''}</div>${r.errors.length ? `<div style="color:var(--bad);text-align:left;margin-top:6px">${r.errors.map(esc).join('<br>')}</div>` : ''}`;
+      } catch (e) { Swal.showValidationMessage(e.message); }
+      return false;
+    },
+    preConfirm: async () => {
+      const v = readBulk(); if (!v) return false;
+      try { return await api('students.bulkCommit', v, { silent: true }); } catch (e) { Swal.showValidationMessage(e.message); return false; }
+    }
   });
-  if (!res.isConfirmed) return;
-  guard('hEdit', async () => {
-    const sess = { date: r.date, subjectId: r.subjectId, grade: r.grade, room: r.room, term: r.term, year: r.year };
-    await api('attendance.save', { session: sess, items: [{ studentId: r.studentId, status: st, note: res.value.note, duty: res.value.duty }] });
-    toast('แก้ไขแล้ว');
-    if (S.session && S.session.session.sessionId === r.sessionId) { S.session = null; }   // ให้โหลดใหม่เมื่อกลับไปหน้าเช็กชื่อ
-    await searchHistory(true);
-  });
-};
-ACT.hDel = async el => {
-  const r = S.hist.rows[+el.dataset.i];
-  if (!(await confirmBox('ลบรายการเช็กชื่อ?', `${esc(r.name)} · ${thDate(r.date)} · ${esc(r.subjectName)}`, 'ลบรายการ', true))) return;
-  guard('hDel', async () => { await api('attendance.delete', { recordId: r.recordId }); toast('ลบรายการแล้ว'); await searchHistory(true); });
+  function readBulk() {
+    const v = { grade: $('#bkG').value.trim(), room: $('#bkR').value.trim(), text: $('#bkT').value, update: $('#bkU').checked };
+    if (!v.grade || !v.room) { Swal.showValidationMessage('กรุณาระบุชั้นและห้อง'); return null; }
+    if (!v.text.trim()) { Swal.showValidationMessage('กรุณาวางหรือพิมพ์รายชื่อ'); return null; }
+    return v;
+  }
+  if (!res.isConfirmed || !res.value) return;
+  const r = res.value;
+  S.students = r.list.students; S.studentsMeta = r.list.meta;
+  await refreshMeta();
+  if (S.page === 'students') renderStudents();
+  toast(`นำเข้าแล้ว: เพิ่ม ${r.counts.added} · อัปเดต ${r.counts.updated} · ข้าม ${r.counts.skipped}`);
 };
 
 /* ---------- รายงานและส่งออก Excel (เลือกแค่ ชั้นเรียน + ช่วงวันที่) ---------- */
@@ -1439,7 +1323,7 @@ VIEWS.reports = async function (stale) {
   if (!RP.from) { const d = new Date(); d.setDate(d.getDate() - 30); RP.from = isoOf(d); RP.to = m.today; }
   if (!grades.includes(RP.grade)) RP.grade = (S.pick && grades.includes(S.pick.grade)) ? S.pick.grade : grades[0];
   if (!roomList(RP.grade).includes(RP.room)) RP.room = (S.pick && S.pick.grade === RP.grade && roomList(RP.grade).includes(S.pick.room)) ? S.pick.room : (roomList(RP.grade)[0] || '');
-  $('#view').innerHTML = `<section class="card"><h2>ส่งออกรายงานการเข้าเรียน</h2>
+  $('#view').innerHTML = `<section class="card"><h2>ส่งออกรายงานการเข้าเรียนรายชั้น</h2>
     <div class="form-grid">
       <div class="field"><label>ชั้นเรียน</label><select class="inp" id="rG" data-ch="rClass">${optHtml(grades, RP.grade)}</select></div>
       <div class="field"><label>ห้อง</label><select class="inp" id="rR" data-ch="rClass">${optHtml(roomList(RP.grade), RP.room)}</select></div>
@@ -1447,7 +1331,7 @@ VIEWS.reports = async function (stale) {
       <div class="field"><label>ถึงวันที่</label><input class="inp" type="date" id="rTo" value="${esc(RP.to)}"></div>
     </div>
     <div class="row mt"><button class="btn" data-act="rPreview">${ic('eye')} ดูตัวอย่างรายงาน</button><button class="btn ok" data-act="rExport">${ic('file-spreadsheet')} ส่งออก Excel (.xlsx)</button></div>
-    <p class="xs mut mt-s">ไฟล์ Excel: แถวละ 1 คน · คอลัมน์ = วันที่เช็กชื่อในช่วงที่เลือก (1 ป ล ข) · สรุปจำนวน รวม ร้อยละ และหมายเหตุ (เช่น กิจกรรมโรงเรียน)</p></section>
+    <p class="xs mut mt-s">ไฟล์ Excel แผ่นเดียว: เลขที่ · ชื่อ-สกุล · วันที่ที่เช็กชื่อในช่วงที่เลือก (1 ป ล ข) · เข้าเรียน ป่วย ลา ขาด · หมายเหตุ (เช่น กิจกรรมโรงเรียน)</p></section>
   <div id="rOut"></div>`;
 };
 CH.rClass = el => {
@@ -1462,17 +1346,13 @@ function readRP() {
 const repCell = c => c === '' ? '<span class="cs s0">–</span>' : `<span class="cs ${ST[c] ? ST[c].c : 's0'}">${esc(c)}</span>`;
 ACT.rPreview = () => guard('rPreview', async () => {
   const rep = await api('reports.summary', { filter: readRP() });
-  const T = rep.totals;
   $('#rOut').innerHTML = `<section class="card mt"><h2>${esc(rep.label)}</h2>
-    <div class="grid g5 mb"><div class="card flat"><div class="stat"><div><div class="n">${T.students}</div><div class="l">นักเรียน</div></div></div></div><div class="card flat"><div class="stat"><div><div class="n">${T.sessions}</div><div class="l">จำนวนคาบ</div></div></div></div>
-      ${[['1', T.present], ['ป', T.sick], ['ล', T.leave], ['ข', T.absent]].map(([k, n]) => `<div class="card flat"><div class="stat">${glyph(k)}<div><div class="n">${n}</div><div class="l">${ST[k].n}</div></div></div></div>`).join('')}
-      <div class="card flat"><div class="stat"><div><div class="n">${T.percent}%</div><div class="l">ร้อยละเข้าเรียนรวม</div></div></div></div></div>
-    ${rep.rows.length && rep.sessions.length ? `<div class="tbl-wrap"><table class="tbl rep"><thead><tr><th>เลขที่</th><th>ชื่อ-นามสกุล</th>
+    <p class="sm mut mb">นักเรียน ${rep.rows.length} คน · ${rep.sessions.length} วันที่/คาบที่มีการเช็กชื่อ</p>
+    ${rep.rows.length && rep.sessions.length ? `<div class="tbl-wrap"><table class="tbl rep"><thead><tr><th>เลขที่</th><th>ชื่อ-สกุล</th>
       ${rep.sessions.map(s => `<th class="num" title="${esc(s.subjectName)}">${esc(shortDate(s.date))}${rep.multiSubject ? `<div class="xs mut" style="font-weight:400">${esc(s.subjectName)}</div>` : ''}</th>`).join('')}
-      <th class="num">1</th><th class="num">ป</th><th class="num">ล</th><th class="num">ข</th><th class="num">รวม</th><th class="num">ร้อยละ</th><th>หมายเหตุ</th></tr></thead><tbody>
+      <th class="num">เข้าเรียน</th><th class="num">ป่วย</th><th class="num">ลา</th><th class="num">ขาด</th><th>หมายเหตุ</th></tr></thead><tbody>
     ${rep.rows.map(r => `<tr><td>${esc(r.no || '-')}</td><td><b>${esc(r.name)}</b></td>${r.cells.map(c => `<td class="num">${repCell(c)}</td>`).join('')}
-      <td class="num">${r.present}</td><td class="num">${r.sick}</td><td class="num">${r.leave}</td><td class="num">${r.absent}</td><td class="num">${r.total}</td>
-      <td class="num"><span class="badge ${r.percent >= 80 ? 'ok' : r.percent >= 60 ? 'warn' : 'bad'}">${r.percent}%</span></td><td class="nt xs">${esc(r.note)}</td></tr>`).join('')}
+      <td class="num">${r.present || ''}</td><td class="num">${r.sick || ''}</td><td class="num">${r.leave || ''}</td><td class="num">${r.absent || ''}</td><td class="nt xs">${esc(r.note)}</td></tr>`).join('')}
     </tbody></table></div>` : `<div class="empty">${ic('file-spreadsheet')}${rep.rows.length ? 'ไม่พบข้อมูลการเช็กชื่อในช่วงวันที่ที่เลือก' : 'ไม่พบนักเรียนในห้องที่เลือก'}</div>`}</section>`;
 });
 function downloadB64(name, b64) {
