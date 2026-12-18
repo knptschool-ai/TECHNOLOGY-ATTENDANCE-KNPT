@@ -129,6 +129,7 @@ table.tbl{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
 .seg{display:flex;gap:6px}
 .segb{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:'Prompt';font-weight:700;font-size:1rem;transition:all .12s}
 .segb:hover{border-color:var(--violet)}
+.segb.txt{width:auto;min-width:68px;padding:0 12px;font-family:'Sarabun',sans-serif;font-weight:600;font-size:.92rem;white-space:nowrap}
 .segb.on{border-color:transparent;transform:scale(1.04)}
 .chk{width:20px;height:20px;accent-color:var(--royal)}
 .sticky-bar{position:sticky;bottom:calc(var(--bot) + 10px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px -16px rgba(14,20,51,.45);padding:10px 14px;margin-top:14px}
@@ -683,12 +684,12 @@ VIEWS.manual = async function (stale) {
     <div class="toolbar">
       <div class="search">${ic('search')}<input class="inp" id="mQ" placeholder="ค้นหาชื่อนักเรียน" value="${esc(S.mQ)}" data-in="mQ"></div>
       <div class="field"><label>กรองสถานะ</label><select class="inp" id="mF" data-ch="mF">
-        ${[['all', 'ทั้งหมด'], ['none', 'ยังไม่เช็ก'], ['1', '1 เข้าเรียน'], ['ป', 'ป ป่วย'], ['ล', 'ล ลา'], ['ข', 'ข ขาด']].map(([v, l]) => `<option value="${v}" ${S.mFilter === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        ${[['all', 'ทั้งหมด'], ['none', 'ยังไม่เช็ก'], ['1', 'เข้าเรียน'], ['ป', 'ป่วย'], ['ล', 'ลา'], ['ข', 'ขาด']].map(([v, l]) => `<option value="${v}" ${S.mFilter === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
     <div class="row mt-s"><label class="row" style="gap:8px"><input type="checkbox" class="chk" id="mAll" data-ch="selAll"> <span class="sm">เลือกทั้งหมดที่แสดง</span></label>
       <span class="grow"></span>
-      <button class="btn ok sm" data-act="allOne">${ic('check')} ทั้งหมดเป็น 1</button>
-      <button class="btn ghost sm" data-act="unmarkedAbsent">ที่ยังไม่เช็ก = ข</button></div>
+      <button class="btn ok sm" data-act="allOne">${ic('check')} ทุกคน = เข้าเรียน</button>
+      <button class="btn ghost sm" data-act="unmarkedAbsent">ที่ยังไม่เช็ก = ขาด</button></div>
     <div id="mBulk" class="row mt-s" hidden><span class="badge" id="mSelN"></span>
       ${CODES.map(k => `<button class="btn ghost sm" data-act="bulk" data-st="${k}">${glyph(k)}<span>ตั้งเป็น ${ST[k].n}</span></button>`).join('')}</div>
     <div class="tbl-wrap mt-s" id="mList" style="border:0"></div>
@@ -718,7 +719,7 @@ function rowHtml(s) {
       ${glyph(d.status)}
       <div style="min-width:0"><div class="b" style="overflow:hidden;text-overflow:ellipsis">${s.no ? esc(s.no) + '. ' : ''}${esc(s.name)}${s.extra ? ' <span class="badge gray">ไม่อยู่ในรายชื่อปัจจุบัน</span>' : ''}</div>
         <div class="xs mut">${s.faceRegistered ? '<span style="color:var(--ok)">ลงทะเบียนใบหน้าแล้ว</span>' : ''}${s.faceRegistered && (d.duty || d.note) ? ' · ' : ''}${d.duty ? ' · <span class="badge info">กิจกรรมโรงเรียน</span>' : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
-      <div class="seg">${CODES.map(k => `<button class="segb ${ST[k].c} ${d.status === k ? 'on' : ''}" data-act="setSt" data-id="${id}" data-st="${k}" title="${ST[k].n}" aria-label="${ST[k].n}" aria-pressed="${d.status === k}">${k}</button>`).join('')}
+      <div class="seg">${CODES.map(k => `<button class="segb txt ${ST[k].c} ${d.status === k ? 'on' : ''}" data-act="setSt" data-id="${id}" data-st="${k}" title="${ST[k].n}" aria-label="${ST[k].n}" aria-pressed="${d.status === k}">${ST[k].n}</button>`).join('')}
         <button class="btn ghost ic sm" style="width:42px;min-height:42px" data-act="noteEdit" data-id="${id}" title="หมายเหตุ / กิจกรรมโรงเรียน" aria-label="หมายเหตุ">${svg('pencil')}</button></div></div>`;
 }
 function renderManualMeta() {
@@ -753,8 +754,8 @@ CH.selOne = el => { el.checked ? S.sel.add(el.dataset.id) : S.sel.delete(el.data
 CH.selAll = el => { visibleStudents().forEach(s => el.checked ? S.sel.add(s.studentId) : S.sel.delete(s.studentId)); renderManual(); };
 ACT.setSt = el => { S.draft[el.dataset.id].status = el.dataset.st; patchRow(el.dataset.id); };
 ACT.bulk = el => { if (!S.sel.size) return toast('กรุณาเลือกนักเรียนก่อน', 'warning'); S.sel.forEach(id => { S.draft[id].status = el.dataset.st; }); S.sel.clear(); renderManual(); toast('ตั้งสถานะให้นักเรียนที่เลือกแล้ว ยังไม่ได้บันทึก', 'info'); };
-ACT.allOne = () => { S.session.students.forEach(s => { S.draft[s.studentId].status = '1'; }); renderManual(); toast('ตั้งทุกคนเป็น 1 แล้ว กด “บันทึก” เพื่อยืนยัน', 'info'); };
-ACT.unmarkedAbsent = () => { let n = 0; S.session.students.forEach(s => { if (!S.draft[s.studentId].status) { S.draft[s.studentId].status = 'ข'; n++; } }); renderManual(); toast(n ? `ตั้ง ${n} คนที่ยังไม่เช็กเป็น ข แล้ว` : 'ไม่มีนักเรียนที่ยังไม่เช็ก', n ? 'info' : 'warning'); };
+ACT.allOne = () => { S.session.students.forEach(s => { S.draft[s.studentId].status = '1'; }); renderManual(); toast('ตั้งทุกคนเป็น “เข้าเรียน” แล้ว กด “บันทึก” เพื่อยืนยัน', 'info'); };
+ACT.unmarkedAbsent = () => { let n = 0; S.session.students.forEach(s => { if (!S.draft[s.studentId].status) { S.draft[s.studentId].status = 'ข'; n++; } }); renderManual(); toast(n ? `ตั้ง ${n} คนที่ยังไม่เช็กเป็น “ขาด” แล้ว` : 'ไม่มีนักเรียนที่ยังไม่เช็ก', n ? 'info' : 'warning'); };
 ACT.noteEdit = async el => {
   const id = el.dataset.id, d = S.draft[id], s = S.session.students.find(x => x.studentId === id);
   const v = await formModal('หมายเหตุ: ' + s.name, [
@@ -1366,7 +1367,7 @@ ACT.rExport = () => guard('rExport', async () => {
   const r = await api('reports.export', { filter: readRP() });
   downloadB64(r.fileName, r.base64);
   await Swal.fire({ icon: 'success', title: 'สร้างไฟล์ Excel แล้ว', confirmButtonColor: '#3156e0',
-    html: `<p>${esc(r.fileName)} (${r.rows} คน)</p><p class="xs mut">หากเบราว์เซอร์ไม่ดาวน์โหลดอัตโนมัติ ${r.driveUrl ? `เจ้าของระบบเปิดสำเนาได้ที่ <a href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Google Drive</a> หรือ ` : ''}ให้กดส่งออกอีกครั้งในเบราว์เซอร์ที่เปิดลิงก์ Web App โดยตรง</p>` });
+    html: `<p>${esc(r.fileName)} (${r.rows} คน)</p><p class="xs mut">ไฟล์เป็นแบบชั่วคราว ไม่เก็บสำเนาในไดรฟ์ หากไม่ดาวน์โหลดอัตโนมัติ ให้กดส่งออกอีกครั้งในเบราว์เซอร์ที่เปิดลิงก์ Web App โดยตรง</p>` });
 });
 
 /* ---------- ตั้งค่าระบบ (ผู้ดูแล) ---------- */
